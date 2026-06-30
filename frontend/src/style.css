@@ -1,0 +1,41 @@
+/* FreshMall 全局样式：绿色 + 白色主色调，参考盒马/叮咚买菜 */
+
+:root {
+  --primary: #67c23a;
+  --primary-dark: #529b2e;
+  --primary-light: #e1f3d8;
+  --bg: #f5f7fa;
+  --text: #333;
+  --text-secondary: #666;
+  --border: #ebeef5;
+
+  font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+}

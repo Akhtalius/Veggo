@@ -1,0 +1,145 @@
+"""
+FreshMall 基础配置（被 dev.py / prod.py 继承）
+所有环境共享的配置写在此处，环境差异由子模块覆盖。
+"""
+
+from pathlib import Path
+
+# 项目根目录：backend/
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+# 密钥与调试模式由子环境覆盖
+SECRET_KEY = 'django-insecure-@8xx0+h(o)vpgn(tm1cnpo@u!^z_zzk2vpn*)h^8@tg8u#%t7c'
+DEBUG = False
+ALLOWED_HOSTS: list[str] = []
+
+# 自定义用户模型——必须在首次迁移前确定
+AUTH_USER_MODEL = 'users.User'
+
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+
+    # 第三方
+    'rest_framework',
+    'rest_framework_simplejwt',
+    'corsheaders',
+
+    # 本项目应用
+    'apps.users',
+    'apps.products',
+    'apps.cart',
+    'apps.orders',
+    'apps.ai',
+]
+
+MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+ROOT_URLCONF = 'freshmall.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'freshmall.wsgi.application'
+
+# 数据库由子环境覆盖
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
+
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
+
+LANGUAGE_CODE = 'zh-hans'
+TIME_ZONE = 'Asia/Shanghai'
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# DRF 配置：JWT 鉴权为主
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+}
+
+# JWT 配置：过期 24h，支持 refresh
+from datetime import timedelta  # noqa: E402
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(hours=24),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+# 新浪微博 OAuth——实际值由 .env 注入，此处仅占位
+WEIBO_CONFIG = {
+    'APP_KEY': '',
+    'APP_SECRET': '',
+    'REDIRECT_URI': '',
+    'AUTHORIZE_URL': 'https://api.weibo.com/oauth2/authorize',
+    'TOKEN_URL': 'https://api.weibo.com/oauth2/access_token',
+    'USER_INFO_URL': 'https://api.weibo.com/2/users/show.json',
+}
+
+# 支付宝沙箱——实际值由 .env 注入
+ALIPAY_CONFIG = {
+    'APPID': '',
+    'APP_PRIVATE_KEY': '',
+    'ALIPAY_PUBLIC_KEY': '',
+    'SIGN_TYPE': 'RSA2',
+    'DEBUG': True,  # True=沙箱
+    'GATEWAY': 'https://openapi-sandbox.dl.alipaydev.com/gateway.do',
+    'RETURN_URL': '',
+    'NOTIFY_URL': '',
+}
+
+# LLM API——实际值由 .env 注入
+LLM_CONFIG = {
+    'API_BASE': '',
+    'API_KEY': '',
+    'MODEL': 'deepseek-chat',
+}
