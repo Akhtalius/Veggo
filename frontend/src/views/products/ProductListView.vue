@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Search } from '@element-plus/icons-vue'
 import { getCategoryList, getProductList } from '../../api/modules/product'
 import { useCartStore } from '../../stores/cart'
 import { ElMessage } from 'element-plus'
@@ -105,7 +106,7 @@ watch(() => route.query, (q) => {
         @clear="handleSearch"
       >
         <template #prefix>
-          <el-icon>Search</el-icon>
+          <el-icon><Search /></el-icon>
         </template>
       </el-input>
     </div>
