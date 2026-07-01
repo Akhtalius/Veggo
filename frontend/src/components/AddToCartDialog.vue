@@ -19,6 +19,11 @@ watch(() => props.visible, (val) => {
 })
 
 async function handleConfirm() {
+  // 数量为 0 视为取消加购
+  if (quantity.value === 0) {
+    emit('update:visible', false)
+    return
+  }
   loading.value = true
   try {
     await cartStore.addToCart(props.product, quantity.value)
@@ -51,12 +56,15 @@ async function handleConfirm() {
       </div>
       <div class="quantity-row">
         <span>数量</span>
-        <el-input-number v-model="quantity" :min="1" :max="product.stock || 99" />
+        <el-input-number v-model="quantity" :min="0" :max="product.stock || 99" />
+        <span class="hint" v-if="quantity === 0">数量为 0 将取消加购</span>
       </div>
     </div>
     <template #footer>
       <el-button @click="emit('update:visible', false)">取消</el-button>
-      <el-button type="primary" :loading="loading" @click="handleConfirm">确认加购</el-button>
+      <el-button type="primary" :loading="loading" @click="handleConfirm">
+        {{ quantity === 0 ? '确认取消' : '确认加购' }}
+      </el-button>
     </template>
   </el-dialog>
 </template>
@@ -100,5 +108,9 @@ async function handleConfirm() {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+.hint {
+  color: #e6a23c;
+  font-size: 13px;
 }
 </style>
