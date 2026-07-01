@@ -161,6 +161,9 @@ onUnmounted(stopPolling)
   display: flex;
   gap: 8px;
 }
+.order-actions .el-button {
+  min-width: 120px;
+}
 .info-row {
   display: flex;
   gap: 12px;
