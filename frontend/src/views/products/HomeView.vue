@@ -5,6 +5,7 @@ import { getCategoryList, getProductList } from '../../api/modules/product'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 import { ElMessage } from 'element-plus'
+import AddToCartDialog from '../../components/AddToCartDialog.vue'
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -13,6 +14,10 @@ const userStore = useUserStore()
 const categories = ref([])
 const hotProducts = ref([])
 const loading = ref(false)
+
+// 加购弹窗状态
+const cartDialogVisible = ref(false)
+const selectedProduct = ref(null)
 
 const banners = [
   { title: '新鲜水果 产地直发', subtitle: '当季优选 品质保证', color: '#67c23a' },
@@ -41,12 +46,8 @@ onMounted(async () => {
 })
 
 async function handleAddCart(product) {
-  try {
-    await cartStore.addToCart(product, 1)
-    ElMessage.success('已加入购物车')
-  } catch (e) {
-    // 错误已在拦截器提示
-  }
+  selectedProduct.value = product
+  cartDialogVisible.value = true
 }
 
 function goCategory(catId) {
@@ -101,6 +102,9 @@ function goCategory(catId) {
         </div>
       </div>
     </div>
+
+    <!-- 加购弹窗 -->
+    <AddToCartDialog v-model:visible="cartDialogVisible" :product="selectedProduct" />
   </div>
 </template>
 

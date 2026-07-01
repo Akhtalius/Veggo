@@ -5,10 +5,15 @@ import { Search } from '@element-plus/icons-vue'
 import { getCategoryList, getProductList } from '../../api/modules/product'
 import { useCartStore } from '../../stores/cart'
 import { ElMessage } from 'element-plus'
+import AddToCartDialog from '../../components/AddToCartDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const cartStore = useCartStore()
+
+// 加购弹窗状态
+const cartDialogVisible = ref(false)
+const selectedProduct = ref(null)
 
 const categories = ref([])
 const products = ref([])
@@ -71,12 +76,8 @@ function handlePageChange(page) {
 }
 
 async function handleAddCart(product) {
-  try {
-    await cartStore.addToCart(product, 1)
-    ElMessage.success('已加入购物车')
-  } catch (e) {
-    // 错误已在拦截器提示
-  }
+  selectedProduct.value = product
+  cartDialogVisible.value = true
 }
 
 onMounted(async () => {
@@ -167,6 +168,8 @@ watch(() => route.query, (q) => {
         @current-change="handlePageChange"
       />
     </div>
+    <!-- 加购弹窗 -->
+    <AddToCartDialog v-model:visible="cartDialogVisible" :product="selectedProduct" />
   </div>
 </template>
 
