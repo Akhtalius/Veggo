@@ -94,6 +94,26 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# 缓存：开发环境用 LocMemCache 存短信验证码，生产用 Redis（见 prod.py）
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'freshmall-cache',
+        # 验证码 5 分钟过期由代码端控制，此处不设全局 TIMEOUT
+        'TIMEOUT': None,
+    }
+}
+
+# 短信验证码配置
+SMS_CONFIG = {
+    # 开发环境：固定测试码 123456 + 控制台打印；生产接真实网关
+    'DEBUG': True,
+    'TEST_CODE': '123456',
+    'CODE_LENGTH': 6,
+    'CODE_TTL_SECONDS': 300,       # 验证码有效期 5 分钟
+    'RESEND_INTERVAL_SECONDS': 60,  # 同一手机号 60s 内不可重复发送
+}
+
 # DRF 配置：JWT 鉴权为主
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (

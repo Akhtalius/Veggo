@@ -7,6 +7,9 @@ from .views import (
     LoginView,
     MeView,
     RegisterView,
+    SmsLoginView,
+    SmsRegisterView,
+    SmsSendView,
     WeiboAuthorizeView,
     WeiboCallbackView,
 )
@@ -20,4 +23,8 @@ urlpatterns = [
     path('me/', MeView.as_view(), name='me'),
     path('weibo/authorize/', WeiboAuthorizeView.as_view(), name='weibo_authorize'),
     path('weibo/callback/', WeiboCallbackView.as_view(), name='weibo_callback'),
+    # 短信验证码
+    path('sms/send/', SmsSendView.as_view(), name='sms_send'),
+    path('sms/register/', SmsRegisterView.as_view(), name='sms_register'),
+    path('sms/login/', SmsLoginView.as_view(), name='sms_login'),
 ]

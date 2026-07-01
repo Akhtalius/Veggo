@@ -53,3 +53,37 @@ class WeiboUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('id', 'username', 'nickname', 'avatar', 'weibo_uid')
+
+
+class SmsSendSerializer(serializers.Serializer):
+    """发送短信验证码序列化。"""
+
+    phone = serializers.RegexField(r'^1[3-9]\d{9}$', required=True)
+
+
+class SmsRegisterSerializer(serializers.ModelSerializer):
+    """验证码注册序列化：手机号 + 验证码 + 密码 + 昵称。
+
+    验证码注册的用户也设置密码，与需求一致。
+    """
+
+    phone = serializers.RegexField(r'^1[3-9]\d{9}$', required=True)
+    code = serializers.CharField(min_length=4, max_length=8, write_only=True, required=True)
+    password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
+    nickname = serializers.CharField(required=False, allow_blank=True)
+
+    class Meta:
+        model = User
+        fields = ('phone', 'code', 'password', 'nickname')
+
+    def validate_phone(self, value):
+        if User.objects.filter(phone=value).exists():
+            raise serializers.ValidationError('该手机号已注册')
+        return value
+
+
+class SmsLoginSerializer(serializers.Serializer):
+    """验证码登录序列化：手机号 + 验证码。仅限已注册用户。"""
+
+    phone = serializers.RegexField(r'^1[3-9]\d{9}$', required=True)
+    code = serializers.CharField(min_length=4, max_length=8, write_only=True, required=True)

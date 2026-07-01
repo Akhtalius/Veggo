@@ -12,9 +12,13 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import User
+from .sms_service import send_code, verify_code
 from .serializers import (
     LoginSerializer,
     RegisterSerializer,
+    SmsLoginSerializer,
+    SmsRegisterSerializer,
+    SmsSendSerializer,
     UserSerializer,
 )
 
@@ -156,4 +160,80 @@ class WeiboCallbackView(APIView):
             user.avatar = avatar or user.avatar
             user.save()
 
+        return Response(_generate_token(user))
+
+
+class SmsSendView(APIView):
+    """发送短信验证码：POST /api/users/sms/send/
+
+    请求体：{"phone": "13800000000"}
+    开发环境验证码固定为 123456，打印到后端控制台。
+    """
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = SmsSendSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        phone = serializer.validated_data['phone']
+        result = send_code(phone)
+        if not result['sent']:
+            return Response({'detail': result['detail']}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': result['detail']}, status=status.HTTP_200_OK)
+
+
+class SmsRegisterView(APIView):
+    """验证码注册：POST /api/users/sms/register/
+
+    请求体：{"phone": "...", "code": "...", "password": "...", "nickname": "..."}
+    验证码注册的用户也设置密码，与需求一致。
+    """
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = SmsRegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        # 校验验证码
+        if not verify_code(data['phone'], data['code']):
+            return Response({'detail': '验证码错误或已过期'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 用户名用手机号，保证唯一；昵称缺省用手机号后 4 位
+        phone = data['phone']
+        nickname = data.get('nickname') or f'用户{phone[-4:]}'
+        user = User.objects.create_user(
+            username=phone,
+            password=data['password'],
+            phone=phone,
+            nickname=nickname,
+        )
+        return Response(_generate_token(user), status=status.HTTP_201_CREATED)
+
+
+class SmsLoginView(APIView):
+    """验证码登录：POST /api/users/sms/login/
+
+    请求体：{"phone": "...", "code": "..."}
+    仅限已注册用户，未注册返回 404 引导注册。
+    """
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = SmsLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        # 校验验证码
+        if not verify_code(data['phone'], data['code']):
+            return Response({'detail': '验证码错误或已过期'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 查找用户（用手机号匹配）
+        user = User.objects.filter(phone=data['phone']).first()
+        if user is None:
+            return Response({'detail': '该手机号未注册，请先注册'}, status=status.HTTP_404_NOT_FOUND)
+        if not user.is_active:
+            return Response({'detail': '账号已被禁用'}, status=status.HTTP_403_FORBIDDEN)
         return Response(_generate_token(user))

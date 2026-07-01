@@ -24,3 +24,18 @@ export function weiboCallback(code) {
 export function getCurrentUser() {
   return request.get('/users/me/')
 }
+
+// 发送短信验证码
+export function sendSmsCode(phone) {
+  return request.post('/users/sms/send/', { phone })
+}
+
+// 验证码注册（手机号+验证码+密码，注册即设密码）
+export function smsRegister(data) {
+  return request.post('/users/sms/register/', data)
+}
+
+// 验证码登录
+export function smsLogin(data) {
+  return request.post('/users/sms/login/', data)
+}
