@@ -110,9 +110,9 @@ onUnmounted(stopPolling)
           <span class="order-no">订单号：{{ order.order_no }}</span>
         </div>
         <div class="order-actions" v-if="order.status === 'pending' || order.status === 'shipped'">
-          <el-button v-if="order.status === 'pending'" type="warning" @click="handlePay">去支付</el-button>
-          <el-button v-if="order.status === 'pending'" text type="danger" @click="handleCancel">取消订单</el-button>
-          <el-button v-if="order.status === 'shipped'" type="success" @click="handleConfirm">确认收货</el-button>
+          <el-button v-if="order.status === 'pending'" type="warning" size="large" @click="handlePay">去支付</el-button>
+          <el-button v-if="order.status === 'pending'" type="danger" plain size="large" @click="handleCancel">取消订单</el-button>
+          <el-button v-if="order.status === 'shipped'" type="success" size="large" @click="handleConfirm">确认收货</el-button>
         </div>
       </el-card>
 
