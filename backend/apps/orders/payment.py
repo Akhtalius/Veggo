@@ -6,10 +6,27 @@
 - 主动查询订单状态（alipay.trade.query，兜底）
 
 实际密钥从 settings.ALIPAY_CONFIG 读取（由 .env 注入）。
+密钥格式容错：自动补全 PEM 头尾，支持纯 base64 或完整 PEM 格式。
 """
 
 from django.conf import settings
 from alipay import AliPay
+
+
+def _normalize_key(raw_key: str, is_private: bool = True) -> str:
+    """密钥格式容错：确保包含正确的 PEM 头尾标记。
+
+    支持三种输入：
+    - 纯 base64（无头尾）
+    - 带 PEM 头尾（标准格式）
+    - 带换行的 base64
+    """
+    key = raw_key.strip()
+    if '-----BEGIN' in key:
+        return key  # 已有 PEM 头，直接返回
+    # 纯 base64：补全头尾
+    header = 'RSA PRIVATE KEY' if is_private else 'PUBLIC KEY'
+    return f'-----BEGIN {header}-----\n{key}\n-----END {header}-----'
 
 
 def _get_alipay_client() -> AliPay:
@@ -18,8 +35,8 @@ def _get_alipay_client() -> AliPay:
     return AliPay(
         appid=cfg['APPID'],
         app_notify_url=cfg['NOTIFY_URL'],
-        app_private_key_string=cfg['APP_PRIVATE_KEY'],
-        alipay_public_key_string=cfg['ALIPAY_PUBLIC_KEY'],
+        app_private_key_string=_normalize_key(cfg['APP_PRIVATE_KEY'], is_private=True),
+        alipay_public_key_string=_normalize_key(cfg['ALIPAY_PUBLIC_KEY'], is_private=False),
         sign_type=cfg.get('SIGN_TYPE', 'RSA2'),
         debug=cfg.get('DEBUG', True),  # True=沙箱
         verbose=False,
