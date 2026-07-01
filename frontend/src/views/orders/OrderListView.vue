@@ -116,14 +116,14 @@ onMounted(loadOrders)
           </div>
         </div>
         <div class="order-actions">
-          <el-button text @click="router.push(`/orders/${order.id}`)">查看详情</el-button>
-          <el-button v-if="order.status === 'pending'" type="warning" size="small" @click="handlePay(order)">
+          <el-button @click="router.push(`/orders/${order.id}`)">查看详情</el-button>
+          <el-button v-if="order.status === 'pending'" type="warning" @click="handlePay(order)">
             去支付
           </el-button>
-          <el-button v-if="order.status === 'pending'" text type="danger" @click="handleCancel(order)">
+          <el-button v-if="order.status === 'pending'" type="danger" plain @click="handleCancel(order)">
             取消订单
           </el-button>
-          <el-button v-if="order.status === 'shipped'" type="success" size="small" @click="handleConfirm(order)">
+          <el-button v-if="order.status === 'shipped'" type="success" @click="handleConfirm(order)">
             确认收货
           </el-button>
         </div>
@@ -183,5 +183,8 @@ onMounted(loadOrders)
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+}
+.order-actions .el-button {
+  min-width: 96px;
 }
 </style>
