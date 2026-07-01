@@ -73,6 +73,15 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
+  // 查询某商品在购物车中的当前数量（未在购物车返回 0）
+  function getProductQuantity(productId) {
+    const item = items.value.find((i) => {
+      const id = i.product?.id || i.product_id
+      return id === productId
+    })
+    return item ? item.quantity : 0
+  }
+
   // 登录后合并本地购物车
   async function mergeLocal() {
     const local = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]')
@@ -110,9 +119,53 @@ export const useCartStore = defineStore('cart', () => {
     await fetchRemote()
   }
 
+  // 设置某商品的绝对数量（已存在则更新，不存在则新建，数量为0则删除）
+  async function setProductQuantity(productId, quantity) {
+    const userStore = useUserStore()
+    if (userStore.isLoggedIn) {
+      // 登录态：查找后端 cart 条目
+      const existing = items.value.find((i) => {
+        const id = i.product?.id || i.product_id
+        return id === productId
+      })
+      if (existing) {
+        if (quantity === 0) {
+          await cartApi.deleteCartItem(existing.id)
+        } else {
+          await cartApi.updateCartItem(existing.id, { quantity })
+        }
+      } else if (quantity > 0) {
+        await cartApi.addToCart(productId, quantity)
+      }
+      await fetchRemote()
+    } else {
+      // 未登录：操作 localStorage
+      const local = items.value.find((i) => i.product_id === productId)
+      if (local) {
+        if (quantity === 0) {
+          items.value = items.value.filter((i) => i.product_id !== productId)
+        } else {
+          local.quantity = quantity
+        }
+      } else if (quantity > 0) {
+        // 需要商品信息来构建本地条目，这里由调用方保证
+        items.value.push({
+          product_id: productId,
+          name: '',
+          price: 0,
+          quantity,
+          selected: true,
+        })
+      }
+      saveLocal()
+      loadLocal()
+    }
+  }
+
   return {
     items, selectedTotal, totalCount, loading,
     loadLocal, saveLocal, fetchRemote, addToCart, mergeLocal,
     updateQuantity, updateSelected, removeItem, clear,
+    getProductQuantity, setProductQuantity,
   }
 })

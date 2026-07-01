@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useCartStore } from '../stores/cart'
 
@@ -13,21 +13,34 @@ const cartStore = useCartStore()
 const quantity = ref(1)
 const loading = ref(false)
 
-// 弹窗打开时重置数量
+// 当前商品在购物车中的已有数量
+const existingQty = computed(() => {
+  if (!props.product) return 0
+  return cartStore.getProductQuantity(props.product.id)
+})
+
+// 弹窗打开时：已有数量作为初始值，没有则为 1
 watch(() => props.visible, (val) => {
-  if (val) quantity.value = 1
+  if (val && props.product) {
+    const current = cartStore.getProductQuantity(props.product.id)
+    quantity.value = current > 0 ? current : 1
+  }
 })
 
 async function handleConfirm() {
-  // 数量为 0 视为取消加购
-  if (quantity.value === 0) {
-    emit('update:visible', false)
-    return
-  }
+  if (!props.product) return
   loading.value = true
   try {
-    await cartStore.addToCart(props.product, quantity.value)
-    ElMessage.success(`已加入购物车 x${quantity.value}`)
+    const target = quantity.value
+    if (target === 0) {
+      // 数量减到 0：从购物车移除
+      await cartStore.setProductQuantity(props.product.id, 0)
+      ElMessage.success('已从购物车移除')
+    } else {
+      // 设置为绝对数量
+      await cartStore.setProductQuantity(props.product.id, target)
+      ElMessage.success(`购物车数量已更新为 ${target}`)
+    }
     emit('update:visible', false)
   } catch (e) {
     // 错误已在拦截器提示
@@ -42,7 +55,7 @@ async function handleConfirm() {
     :model-value="visible"
     @update:model-value="emit('update:visible', $event)"
     title="加入购物车"
-    width="360px"
+    width="380px"
     :show-close="true"
   >
     <div v-if="product" class="dialog-content">
@@ -54,16 +67,22 @@ async function handleConfirm() {
           <span class="price">¥{{ product.price }}</span>
         </div>
       </div>
+
+      <div v-if="existingQty > 0" class="existing-info">
+        <el-tag type="warning" size="small">购物车已有 {{ existingQty }} 件</el-tag>
+      </div>
+
       <div class="quantity-row">
         <span>数量</span>
         <el-input-number v-model="quantity" :min="0" :max="product.stock || 99" />
-        <span class="hint" v-if="quantity === 0">数量为 0 将取消加购</span>
+        <span class="hint" v-if="quantity === 0">数量为 0 将从购物车移除</span>
       </div>
     </div>
+
     <template #footer>
       <el-button @click="emit('update:visible', false)">取消</el-button>
       <el-button type="primary" :loading="loading" @click="handleConfirm">
-        {{ quantity === 0 ? '确认取消' : '确认加购' }}
+        {{ quantity === 0 ? '确认移除' : '确认' }}
       </el-button>
     </template>
   </el-dialog>
@@ -73,7 +92,7 @@ async function handleConfirm() {
 .dialog-content {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 .product-preview {
   display: flex;
@@ -103,6 +122,11 @@ async function handleConfirm() {
   color: #f56c6c;
   font-weight: bold;
   font-size: 16px;
+}
+.existing-info {
+  padding: 8px 12px;
+  background: #fdf6ec;
+  border-radius: 6px;
 }
 .quantity-row {
   display: flex;
