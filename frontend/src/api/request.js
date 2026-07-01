@@ -24,14 +24,23 @@ request.interceptors.response.use(
   (response) => response.data,
   (error) => {
     const status = error.response?.status
+    const requestUrl = error.config?.url || ''
     const message = error.response?.data?.detail || error.message || '请求失败'
 
     if (status === 401) {
-      // JWT 过期或无效：清理登录态，引导重新登录
-      localStorage.removeItem('token')
-      ElMessage.error('登录已过期，请重新登录')
-      // 延迟跳转避免在路由守卫初始化前触发
-      setTimeout(() => (window.location.href = '/login'), 800)
+      // 登录/注册/验证码接口的 401 是凭证错误，不是 JWT 过期
+      const isAuthEndpoint = ['/users/login/', '/users/register/', '/users/sms/'].some(
+        (path) => requestUrl.includes(path),
+      )
+      if (isAuthEndpoint) {
+        // 仅提示错误，不清理 token、不跳转
+        ElMessage.error(message)
+      } else {
+        // JWT 过期或无效：清理登录态，引导重新登录
+        localStorage.removeItem('token')
+        ElMessage.error('登录已过期，请重新登录')
+        setTimeout(() => (window.location.href = '/login'), 800)
+      }
     } else {
       ElMessage.error(message)
     }
