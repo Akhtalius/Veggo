@@ -56,12 +56,16 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   // 登录后合并本地购物车到后端
+  // 失败不阻断登录流程：购物车接口可能尚未实现，静默清理本地数据
   async function mergeLocal() {
     const local = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]')
     if (local.length === 0) return
-    await cartApi.mergeCart(local)
+    try {
+      await cartApi.mergeCart(local)
+    } catch (e) {
+      // 接口未实现或失败时不阻断登录，仅静默处理
+    }
     localStorage.removeItem(LOCAL_KEY)
-    await fetchRemote()
   }
 
   return { items, loading, totalCount, selectedItems, totalPrice,

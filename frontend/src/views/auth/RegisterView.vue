@@ -3,10 +3,12 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../../stores/user'
+import { useCartStore } from '../../stores/cart'
 import { registerUser, getWeiboAuthorizeUrl, sendSmsCode, smsRegister } from '../../api/modules/user'
 
 const router = useRouter()
 const userStore = useUserStore()
+const cartStore = useCartStore()
 
 const activeTab = ref('username')
 const loading = ref(false)
@@ -44,6 +46,7 @@ const smsRules = {
 
 async function afterAuthSuccess() {
   await userStore.fetchUserInfo()
+  await cartStore.mergeLocal().catch(() => {})
   ElMessage.success('注册成功')
   router.push('/')
 }

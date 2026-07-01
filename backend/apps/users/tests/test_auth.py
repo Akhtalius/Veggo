@@ -65,6 +65,26 @@ def test_login_wrong_password_rejected(api_client):
 
 
 @pytest.mark.django_db
+def test_login_with_phone(api_client):
+    """登录：支持手机号登录（验证码注册的用户用手机号+密码登录）。"""
+    User.objects.create_user(username='13800001234', password='Str0ng!Pass', phone='13800001234')
+    resp = api_client.post('/api/users/login/', {
+        'username': '13800001234', 'password': 'Str0ng!Pass',
+    }, format='json')
+    assert resp.status_code == 200
+    assert 'access' in resp.json()
+
+
+@pytest.mark.django_db
+def test_login_with_nonexistent_phone_returns_401(api_client):
+    """登录：不存在的手机号应返回 401（不泄露用户是否存在）。"""
+    resp = api_client.post('/api/users/login/', {
+        'username': '13900000000', 'password': 'whatever',
+    }, format='json')
+    assert resp.status_code == 401
+
+
+@pytest.mark.django_db
 def test_login_disabled_account_forbidden(api_client):
     """登录：禁用账号应返回 403。"""
     user = User.objects.create_user(username='banned', password='Str0ng!Pass')

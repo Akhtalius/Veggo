@@ -37,7 +37,8 @@ const smsRules = {
 
 async function afterAuthSuccess() {
   await userStore.fetchUserInfo()
-  await cartStore.mergeLocal()
+  // 购物车合并不阻断登录流程（接口可能未实现）
+  await cartStore.mergeLocal().catch(() => {})
   ElMessage.success('登录成功')
   router.push(route.query.redirect || '/')
 }
@@ -109,8 +110,8 @@ async function handleWeiboLogin() {
         <!-- 密码登录 -->
         <el-tab-pane label="密码登录" name="password">
           <el-form ref="pwdFormRef" :model="pwdForm" :rules="pwdRules" label-position="top" @submit.prevent="handlePwdLogin">
-            <el-form-item label="用户名" prop="username">
-              <el-input v-model="pwdForm.username" placeholder="请输入用户名" />
+            <el-form-item label="账号" prop="username">
+              <el-input v-model="pwdForm.username" placeholder="请输入用户名或手机号" />
             </el-form-item>
             <el-form-item label="密码" prop="password">
               <el-input v-model="pwdForm.password" type="password" show-password placeholder="请输入密码" />

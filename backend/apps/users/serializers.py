@@ -41,9 +41,9 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    """登录序列化：用户名 + 密码。"""
+    """登录序列化：用户名或手机号 + 密码。"""
 
-    username = serializers.CharField()
+    username = serializers.CharField(label='用户名或手机号')
     password = serializers.CharField()
 
 

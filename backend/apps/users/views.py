@@ -55,10 +55,11 @@ class LoginView(APIView):
         serializer.is_valid(raise_exception=True)
         username = serializer.validated_data['username']
         password = serializer.validated_data['password']
-        # 先查用户是否存在，再校验密码，最后校验是否禁用
-        try:
-            user = User.objects.get(username=username)
-        except User.DoesNotExist:
+        # 支持用户名或手机号登录：先按用户名查，再按手机号查
+        user = User.objects.filter(username=username).first()
+        if user is None:
+            user = User.objects.filter(phone=username).first()
+        if user is None:
             return Response({'detail': '用户名或密码错误'}, status=status.HTTP_401_UNAUTHORIZED)
         if not user.check_password(password):
             return Response({'detail': '用户名或密码错误'}, status=status.HTTP_401_UNAUTHORIZED)
