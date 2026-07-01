@@ -1,16 +1,16 @@
 import request from '../request'
 
-// 获取购物车列表
+// 获取购物车列表（含总价汇总）
 export function getCartList() {
   return request.get('/cart/')
 }
 
 // 添加商品到购物车
-export function addToCart(data) {
-  return request.post('/cart/', data)
+export function addToCart(productId, quantity = 1) {
+  return request.post('/cart/', { product_id: productId, quantity })
 }
 
-// 修改购物车条目数量/选中状态
+// 修改购物车条目（数量/选中状态）
 export function updateCartItem(id, data) {
   return request.patch(`/cart/${id}/`, data)
 }

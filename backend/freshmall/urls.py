@@ -11,8 +11,8 @@ urlpatterns = [
     # 业务 API 统一前缀，各 app 后续接入时在此追加 include
     path('api/', include([
         path('users/', include('apps.users.urls')),
-        # path('products/', include('apps.products.urls')),
-        # path('cart/', include('apps.cart.urls')),
+        path('', include('apps.products.urls')),
+        path('cart/', include('apps.cart.urls')),
         # path('orders/', include('apps.orders.urls')),
         # path('ai/', include('apps.ai.urls')),
     ])),

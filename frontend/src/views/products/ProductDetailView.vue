@@ -1,7 +1,223 @@
 <script setup>
-// 商品详情：I1.3 实现（多图 + 价格 + 库存 + 描述）
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getProductDetail } from '../../api/modules/product'
+import { useCartStore } from '../../stores/cart'
+import { ElMessage } from 'element-plus'
+
+const route = useRoute()
+const router = useRouter()
+const cartStore = useCartStore()
+
+const product = ref(null)
+const loading = ref(false)
+const quantity = ref(1)
+const currentImageIndex = ref(0)
+
+async function loadProduct() {
+  loading.value = true
+  try {
+    product.value = await getProductDetail(route.params.id)
+  } catch (e) {
+    // 错误已在拦截器提示
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleAddCart() {
+  try {
+    await cartStore.addToCart(product.value, quantity.value)
+    ElMessage.success(`已加入购物车 x${quantity.value}`)
+  } catch (e) {
+    // 错误已在拦截器提示
+  }
+}
+
+async function handleBuyNow() {
+  await handleAddCart()
+  router.push('/cart')
+}
+
+onMounted(loadProduct)
 </script>
 
 <template>
-  <el-empty description="商品详情（待 I1.3 实现）" />
+  <div class="product-detail" v-loading="loading">
+    <template v-if="product">
+      <div class="detail-layout">
+        <!-- 左侧图片 -->
+        <div class="image-section">
+          <div class="main-image">
+            <img
+              v-if="product.images && product.images.length"
+              :src="product.images[currentImageIndex]"
+              :alt="product.name"
+            />
+            <div v-else class="image-placeholder">{{ product.name.charAt(0) }}</div>
+          </div>
+          <div class="thumbnail-list" v-if="product.images && product.images.length > 1">
+            <div
+              v-for="(img, idx) in product.images"
+              :key="idx"
+              class="thumbnail"
+              :class="{ active: idx === currentImageIndex }"
+              @click="currentImageIndex = idx"
+            >
+              <img :src="img" :alt="`图片${idx + 1}`" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧信息 -->
+        <div class="info-section">
+          <h1 class="product-name">{{ product.name }}</h1>
+          <el-tag type="success" size="small">{{ product.category_name }}</el-tag>
+
+          <div class="price-box">
+            <span class="price-label">价格</span>
+            <span class="price-value">¥{{ product.price }}</span>
+          </div>
+
+          <div class="meta-info">
+            <div><span>库存</span><strong>{{ product.stock }} 件</strong></div>
+            <div><span>销量</span><strong>{{ product.sales }} 件</strong></div>
+          </div>
+
+          <div class="quantity-section">
+            <span>数量</span>
+            <el-input-number v-model="quantity" :min="1" :max="product.stock" />
+          </div>
+
+          <div class="action-buttons">
+            <el-button type="primary" size="large" @click="handleAddCart">加入购物车</el-button>
+            <el-button type="danger" size="large" @click="handleBuyNow">立即购买</el-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 商品描述 -->
+      <div class="description-section">
+        <h3>商品描述</h3>
+        <div class="description-content">
+          {{ product.description || '暂无描述' }}
+        </div>
+      </div>
+    </template>
+
+    <el-empty v-if="!loading && !product" description="商品不存在或已下架" />
+  </div>
 </template>
+
+<style scoped>
+.detail-layout {
+  display: flex;
+  gap: 32px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+}
+.image-section {
+  flex: 0 0 400px;
+}
+.main-image {
+  width: 400px;
+  height: 400px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f5f5f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.main-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-placeholder {
+  font-size: 80px;
+  color: #ccc;
+}
+.thumbnail-list {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.thumbnail {
+  width: 60px;
+  height: 60px;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.thumbnail.active {
+  border-color: var(--primary);
+}
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.info-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.product-name {
+  font-size: 24px;
+  margin: 0;
+}
+.price-box {
+  background: #fafafa;
+  padding: 16px;
+  border-radius: 8px;
+}
+.price-label {
+  color: #999;
+  margin-right: 12px;
+}
+.price-value {
+  color: #f56c6c;
+  font-size: 28px;
+  font-weight: bold;
+}
+.meta-info {
+  display: flex;
+  gap: 32px;
+}
+.meta-info div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.meta-info span {
+  color: #999;
+}
+.meta-info strong {
+  color: #333;
+}
+.quantity-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.action-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.description-section {
+  margin-top: 24px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+}
+.description-content {
+  color: #666;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+</style>
