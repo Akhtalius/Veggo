@@ -13,7 +13,7 @@ urlpatterns = [
         path('users/', include('apps.users.urls')),
         path('', include('apps.products.urls')),
         path('cart/', include('apps.cart.urls')),
-        # path('orders/', include('apps.orders.urls')),
+        path('orders/', include('apps.orders.urls')),
         # path('ai/', include('apps.ai.urls')),
     ])),
 ]

@@ -145,7 +145,11 @@ function handleCheckout() {
     ElMessage.warning('请选择要结算的商品')
     return
   }
-  ElMessage.info('结算功能将在 I1.4 订单模块实现')
+  // 跳转结算页，传递选中的 cart_item_ids
+  const selectedIds = displayItems.value
+    .filter((i) => i.selected)
+    .map((i) => i.cart_id || i.id)
+  router.push({ name: 'checkout', query: { items: selectedIds.join(',') } })
 }
 
 onMounted(loadCart)

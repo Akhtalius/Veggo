@@ -9,6 +9,7 @@ const routes = [
   { path: '/products', name: 'products', component: () => import('../views/products/ProductListView.vue') },
   { path: '/products/:id', name: 'product-detail', component: () => import('../views/products/ProductDetailView.vue') },
   { path: '/cart', name: 'cart', component: () => import('../views/cart/CartView.vue'), meta: { requiresAuth: true } },
+  { path: '/checkout', name: 'checkout', component: () => import('../views/orders/CheckoutView.vue'), meta: { requiresAuth: true } },
   { path: '/orders', name: 'orders', component: () => import('../views/orders/OrderListView.vue'), meta: { requiresAuth: true } },
   { path: '/orders/:id', name: 'order-detail', component: () => import('../views/orders/OrderDetailView.vue'), meta: { requiresAuth: true } },
   { path: '/ai', name: 'ai', component: () => import('../views/ai/AiRecipeView.vue') },
