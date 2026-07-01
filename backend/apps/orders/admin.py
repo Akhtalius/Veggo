@@ -1,9 +1,22 @@
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry, CHANGE
 from django.contrib.contenttypes.models import ContentType
+from django.contrib import messages
 from django.utils.translation import ngettext
 
 from .models import Order, OrderItem
+
+
+def _log_order_change(user_id, order, msg):
+    """记录订单操作日志（兼容 Django 6.0：log_action 已移除，改用 create）。"""
+    LogEntry.objects.create(
+        user_id=user_id,
+        content_type_id=ContentType.objects.get_for_model(order).pk,
+        object_id=str(order.id),
+        object_repr=str(order)[:200],
+        action_flag=CHANGE,
+        change_message=msg,
+    )
 
 
 class OrderItemInline(admin.TabularInline):
@@ -27,28 +40,17 @@ class OrderAdmin(admin.ModelAdmin):
     ordering = ('-created_at',)
     actions = ['mark_shipped', 'mark_completed']
 
-    @admin.display(description='状态')
-    def status_display(self, obj):
-        return obj.get_status_display()
-
     @admin.display(description='商品数')
     def item_count(self, obj):
         return obj.items.count()
 
     def save_model(self, request, obj, form, change):
-        """状态变更时记录操作日志到 Django Admin LogEntry。"""
+        """状态变更时记录操作日志。"""
         if change and 'status' in form.changed_data:
             old_status = form.initial.get('status', '')
             new_status = obj.status
             msg = f'订单状态变更：{old_status} → {new_status}（操作人：{request.user.username}）'
-            LogEntry.objects.log_action(
-                user_id=request.user.id,
-                content_type_id=ContentType.objects.get_for_model(obj).pk,
-                object_id=obj.id,
-                object_repr=str(obj),
-                action_flag=CHANGE,
-                change_message=msg,
-            )
+            _log_order_change(request.user.id, obj, msg)
         super().save_model(request, obj, form, change)
 
     @admin.action(description='批量标记为已发货')
@@ -58,14 +60,7 @@ class OrderAdmin(admin.ModelAdmin):
         for order in queryset.filter(status='paid'):
             order.status = 'shipped'
             order.save()
-            LogEntry.objects.log_action(
-                user_id=request.user.id,
-                content_type_id=ContentType.objects.get_for_model(order).pk,
-                object_id=order.id,
-                object_repr=str(order),
-                action_flag=CHANGE,
-                change_message=f'批量发货（操作人：{request.user.username}）',
-            )
+            _log_order_change(request.user.id, order, f'批量发货（操作人：{request.user.username}）')
             updated += 1
         self.message_user(request, ngettext(
             f'已发货 {updated} 个订单',
@@ -80,13 +75,10 @@ class OrderAdmin(admin.ModelAdmin):
         for order in queryset.filter(status='shipped'):
             order.status = 'completed'
             order.save()
+            _log_order_change(request.user.id, order, f'批量完成（操作人：{request.user.username}）')
             updated += 1
         self.message_user(request, ngettext(
             f'已完成 {updated} 个订单',
             f'已完成 {updated} 个订单',
             updated,
         ), messages.SUCCESS)
-
-
-# 延迟导入（避免循环引用）
-from django.contrib import messages  # noqa: E402
