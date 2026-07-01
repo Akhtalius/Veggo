@@ -3,17 +3,10 @@ import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { getCategoryList, getProductList } from '../../api/modules/product'
-import { useCartStore } from '../../stores/cart'
-import { ElMessage } from 'element-plus'
-import AddToCartDialog from '../../components/AddToCartDialog.vue'
+import InlineCartButton from '../../components/InlineCartButton.vue'
 
 const route = useRoute()
 const router = useRouter()
-const cartStore = useCartStore()
-
-// 加购弹窗状态
-const cartDialogVisible = ref(false)
-const selectedProduct = ref(null)
 
 const categories = ref([])
 const products = ref([])
@@ -75,17 +68,11 @@ function handlePageChange(page) {
   loadProducts()
 }
 
-async function handleAddCart(product) {
-  selectedProduct.value = product
-  cartDialogVisible.value = true
-}
-
 onMounted(async () => {
   await loadCategories()
   await loadProducts()
 })
 
-// 路由参数变化时重新加载
 watch(() => route.query, (q) => {
   if (q.search !== undefined) searchKeyword.value = q.search || ''
   if (q.category !== undefined) selectedCategory.value = q.category ? Number(q.category) : null
@@ -150,7 +137,7 @@ watch(() => route.query, (q) => {
             <span class="price">¥{{ product.price }}</span>
             <span class="sales">销量 {{ product.sales }}</span>
           </div>
-          <el-button type="primary" size="small" round @click="handleAddCart(product)">加入购物车</el-button>
+          <InlineCartButton :product="product" />
         </div>
       </div>
     </div>
@@ -168,8 +155,6 @@ watch(() => route.query, (q) => {
         @current-change="handlePageChange"
       />
     </div>
-    <!-- 加购弹窗 -->
-    <AddToCartDialog v-model:visible="cartDialogVisible" :product="selectedProduct" />
   </div>
 </template>
 

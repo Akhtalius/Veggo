@@ -1,11 +1,10 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getCategoryList, getProductList } from '../../api/modules/product'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
-import { ElMessage } from 'element-plus'
-import AddToCartDialog from '../../components/AddToCartDialog.vue'
+import InlineCartButton from '../../components/InlineCartButton.vue'
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -14,10 +13,6 @@ const userStore = useUserStore()
 const categories = ref([])
 const hotProducts = ref([])
 const loading = ref(false)
-
-// 加购弹窗状态
-const cartDialogVisible = ref(false)
-const selectedProduct = ref(null)
 
 const banners = [
   { title: '新鲜水果 产地直发', subtitle: '当季优选 品质保证', color: '#67c23a' },
@@ -37,18 +32,12 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-  // 加载购物车数量
   if (userStore.isLoggedIn) {
     await cartStore.fetchRemote()
   } else {
     cartStore.loadLocal()
   }
 })
-
-async function handleAddCart(product) {
-  selectedProduct.value = product
-  cartDialogVisible.value = true
-}
 
 function goCategory(catId) {
   router.push({ path: '/products', query: { category: catId } })
@@ -97,14 +86,11 @@ function goCategory(catId) {
               <span class="price">¥{{ product.price }}</span>
               <span class="sales">销量 {{ product.sales }}</span>
             </div>
-            <el-button type="primary" size="small" round @click="handleAddCart(product)">加入购物车</el-button>
+            <InlineCartButton :product="product" />
           </div>
         </div>
       </div>
     </div>
-
-    <!-- 加购弹窗 -->
-    <AddToCartDialog v-model:visible="cartDialogVisible" :product="selectedProduct" />
   </div>
 </template>
 
