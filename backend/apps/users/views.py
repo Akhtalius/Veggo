@@ -79,6 +79,11 @@ class WeiboAuthorizeView(APIView):
 
     def get(self, request):
         cfg = settings.WEIBO_CONFIG
+        if not cfg['APP_KEY']:
+            return Response(
+                {'detail': '微博 OAuth 未配置，请在 backend/.env 设置 WEIBO_APP_KEY / WEIBO_APP_SECRET'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         params = {
             'client_id': cfg['APP_KEY'],
             'redirect_uri': cfg['REDIRECT_URI'],

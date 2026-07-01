@@ -44,7 +44,7 @@ async function handleWeiboLogin() {
     const data = await getWeiboAuthorizeUrl()
     window.location.href = data.authorize_url
   } catch (e) {
-    // 错误已在 axios 拦截器统一提示
+    // 后端返回 400（未配置）时错误已在 axios 拦截器统一提示
   }
 }
 </script>

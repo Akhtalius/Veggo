@@ -35,6 +35,16 @@ def test_weibo_authorize_returns_url(api_client):
 
 
 @pytest.mark.django_db
+def test_weibo_authorize_unconfigured_returns_400(api_client):
+    """authorize 接口：APP_KEY 未配置时应返回 400 明确提示。"""
+    empty_cfg = {**WEIBO_TEST_CFG, 'APP_KEY': ''}
+    with override_settings(WEIBO_CONFIG=empty_cfg):
+        resp = api_client.get('/api/users/weibo/authorize/')
+    assert resp.status_code == 400
+    assert '未配置' in resp.json()['detail']
+
+
+@pytest.mark.django_db
 @responses.activate
 def test_weibo_callback_creates_new_user(api_client):
     """callback：首次授权自动创建本地账号并签发 JWT。"""
