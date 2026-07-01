@@ -126,7 +126,7 @@ async function handleSubmitOrder() {
     <div class="submit-bar">
       <span class="submit-total">应付：<span class="total-price">¥{{ totalPrice.toFixed(2) }}</span></span>
       <el-button type="danger" size="large" :loading="loading" @click="handleSubmitOrder">
-        提交订单并支付
+        提交订单
       </el-button>
     </div>
   </div>
