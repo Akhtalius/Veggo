@@ -58,13 +58,18 @@ class OrderListView(generics.ListCreateAPIView):
         return OrderListSerializer
 
     def list(self, request, *args, **kwargs):
-        """列表返回时附带状态聚合统计。"""
+        """列表返回时附带状态聚合统计。
+
+        status_counts 基于当前用户的全部订单计算（不受 status 筛选影响），
+        这样前端切换标签时各状态数量保持一致。
+        """
         qs = self.get_queryset()
         serializer = OrderListSerializer(qs, many=True)
-        # 各状态订单数
+        # 各状态订单数：基于全部订单（去掉 status 筛选）
+        base_qs = Order.objects.filter(user=request.user)
         status_counts = {}
         for s in Order.Status.values:
-            status_counts[s] = qs.filter(status=s).count()
+            status_counts[s] = base_qs.filter(status=s).count()
         return Response({
             'results': serializer.data,
             'status_counts': status_counts,

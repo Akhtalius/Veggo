@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
-import { createOrder, payOrder, queryPayStatus } from '../../api/modules/order'
+import { createOrder } from '../../api/modules/order'
 
 const router = useRouter()
 const route = useRoute()
@@ -74,18 +74,9 @@ async function handleSubmitOrder() {
       remark: form.value.remark,
     })
 
-    ElMessage.success('订单创建成功，正在支付...')
-
-    // 发起支付
-    const payResult = await payOrder(order.id)
-    if (payResult.pay_url) {
-      // 跳转支付宝收银台
-      window.location.href = payResult.pay_url
-    } else if (payResult.paid) {
-      // 模拟支付成功
-      ElMessage.success('支付成功！')
-      router.push(`/orders/${order.id}`)
-    }
+    ElMessage.success('订单创建成功')
+    // 跳转到订单详情页，由用户手动点击"去支付"
+    router.push(`/orders/${order.id}`)
   } catch (e) {
     // 错误已在拦截器提示
   } finally {
