@@ -1,11 +1,14 @@
 Using Python 3.12.13 environment at: backend/.venv
 asgiref==3.11.1
+certifi==2026.6.17
 cffi==2.0.0
+charset-normalizer==3.4.7
 cryptography==49.0.0
 django==6.0.6
 django-cors-headers==4.9.0
 djangorestframework==3.17.1
 djangorestframework-simplejwt==5.5.1
+idna==3.18
 iniconfig==2.3.0
 packaging==26.2
 pillow==12.2.0
@@ -18,5 +21,9 @@ pyopenssl==26.3.0
 pytest==9.1.1
 pytest-django==4.12.0
 python-alipay-sdk==3.4.0
+pyyaml==6.0.3
+requests==2.34.2
+responses==0.26.1
 sqlparse==0.5.5
 typing-extensions==4.15.0
+urllib3==2.7.0

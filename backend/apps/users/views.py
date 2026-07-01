@@ -1,0 +1,154 @@
+"""会员系统视图：注册/登录/me/微博 OAuth。"""
+
+import secrets
+import urllib.parse
+
+import requests
+from django.conf import settings
+from rest_framework import status
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from .models import User
+from .serializers import (
+    LoginSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
+
+
+def _generate_token(user: User) -> dict:
+    """为用户签发 JWT access + refresh。"""
+    refresh = RefreshToken.for_user(user)
+    return {
+        'refresh': str(refresh),
+        'access': str(refresh.access_token),
+        'user': UserSerializer(user).data,
+    }
+
+
+class RegisterView(APIView):
+    """注册：POST /api/users/register/"""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(_generate_token(user), status=status.HTTP_201_CREATED)
+
+
+class LoginView(APIView):
+    """登录：POST /api/users/login/，返回 JWT。"""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        username = serializer.validated_data['username']
+        password = serializer.validated_data['password']
+        # 先查用户是否存在，再校验密码，最后校验是否禁用
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            return Response({'detail': '用户名或密码错误'}, status=status.HTTP_401_UNAUTHORIZED)
+        if not user.check_password(password):
+            return Response({'detail': '用户名或密码错误'}, status=status.HTTP_401_UNAUTHORIZED)
+        if not user.is_active:
+            return Response({'detail': '账号已被禁用'}, status=status.HTTP_403_FORBIDDEN)
+        return Response(_generate_token(user))
+
+
+class MeView(APIView):
+    """当前用户信息：GET /api/users/me/"""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(UserSerializer(request.user).data)
+
+
+class WeiboAuthorizeView(APIView):
+    """微博 OAuth 授权跳转：GET /api/users/weibo/authorize/，返回授权页 URL。"""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        cfg = settings.WEIBO_CONFIG
+        params = {
+            'client_id': cfg['APP_KEY'],
+            'redirect_uri': cfg['REDIRECT_URI'],
+            'response_type': 'code',
+        }
+        authorize_url = f"{cfg['AUTHORIZE_URL']}?{urllib.parse.urlencode(params)}"
+        return Response({'authorize_url': authorize_url})
+
+
+class WeiboCallbackView(APIView):
+    """微博 OAuth 回调：GET /api/users/weibo/callback/?code=xxx
+
+    流程：code → 换 access_token → 获取用户信息 → 创建/绑定本地账号 → 签发 JWT。
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        code = request.query_params.get('code')
+        if not code:
+            return Response({'detail': '缺少授权码 code'}, status=status.HTTP_400_BAD_REQUEST)
+
+        cfg = settings.WEIBO_CONFIG
+
+        # 第一步：code 换 access_token
+        token_resp = requests.post(cfg['TOKEN_URL'], data={
+            'client_id': cfg['APP_KEY'],
+            'client_secret': cfg['APP_SECRET'],
+            'grant_type': 'authorization_code',
+            'code': code,
+            'redirect_uri': cfg['REDIRECT_URI'],
+        }, timeout=10)
+        if token_resp.status_code != 200:
+            return Response({'detail': '微博授权失败，无法获取 access_token'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        token_data = token_resp.json()
+        access_token = token_data.get('access_token')
+        if not access_token:
+            return Response({'detail': '微博授权失败：未返回 access_token'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        # 第二步：获取用户信息
+        user_resp = requests.get(cfg['USER_INFO_URL'], params={
+            'access_token': access_token,
+            'uid': token_data.get('uid'),
+        }, timeout=10)
+        if user_resp.status_code != 200:
+            return Response({'detail': '获取微博用户信息失败'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        wb_user = user_resp.json()
+        weibo_uid = wb_user.get('id') or token_data.get('uid')
+        nickname = wb_user.get('screen_name') or ''
+        avatar = wb_user.get('avatar_large') or ''
+
+        # 第三步：创建或绑定本地账号
+        user = User.objects.filter(weibo_uid=str(weibo_uid)).first()
+        if user is None:
+            # 微博用户首次登录，自动创建本地账号（用户名用 wb_<uid>）
+            username = f'wb_{weibo_uid}'
+            user = User.objects.create_user(
+                username=username,
+                password=secrets.token_urlsafe(24),
+                weibo_uid=str(weibo_uid),
+                nickname=nickname or username,
+                avatar=avatar,
+            )
+        else:
+            # 已绑定，更新昵称与头像
+            user.nickname = nickname or user.nickname
+            user.avatar = avatar or user.avatar
+            user.save()
+
+        return Response(_generate_token(user))

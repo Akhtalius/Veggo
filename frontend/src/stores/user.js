@@ -17,6 +17,7 @@ export const useUserStore = defineStore('user', () => {
     token.value = ''
     userInfo.value = null
     localStorage.removeItem('token')
+    localStorage.removeItem('refresh_token')
   }
 
   async function fetchUserInfo() {

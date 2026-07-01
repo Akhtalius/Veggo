@@ -5,6 +5,7 @@ const routes = [
   { path: '/', name: 'home', component: () => import('../views/products/HomeView.vue') },
   { path: '/login', name: 'login', component: () => import('../views/auth/LoginView.vue'), meta: { guestOnly: true } },
   { path: '/register', name: 'register', component: () => import('../views/auth/RegisterView.vue'), meta: { guestOnly: true } },
+  { path: '/weibo/callback', name: 'weibo-callback', component: () => import('../views/auth/WeiboCallbackView.vue') },
   { path: '/products', name: 'products', component: () => import('../views/products/ProductListView.vue') },
   { path: '/products/:id', name: 'product-detail', component: () => import('../views/products/ProductDetailView.vue') },
   { path: '/cart', name: 'cart', component: () => import('../views/cart/CartView.vue'), meta: { requiresAuth: true } },
