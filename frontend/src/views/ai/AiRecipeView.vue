@@ -42,9 +42,16 @@ async function handleAddToCart() {
     router.push('/login')
     return
   }
-  const items = meal.value.need_ingredients || []
+  // 优先用 need_ingredients，没有则汇总所有菜品食材
+  let items = meal.value.need_ingredients || []
+  if (!items.length && meal.value.dishes) {
+    const allIngs = new Set()
+    meal.value.dishes.forEach((d) => (d.ingredients || []).forEach((i) => allIngs.add(i)))
+    if (meal.value.soup) (meal.value.soup.ingredients || []).forEach((i) => allIngs.add(i))
+    items = [...allIngs]
+  }
   if (!items.length) {
-    ElMessage.info('食材都齐了，直接开做吧')
+    ElMessage.info('没有可添加的食材')
     return
   }
   addingToCart.value = true
