@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Document, ShoppingCart, Star } from '@element-plus/icons-vue'
 import { useUserStore } from '../../stores/user'
 import { getFavorites, toggleFavorite } from '../../api/modules/favorite'
 
@@ -16,6 +17,7 @@ async function loadFavorites() {
   try {
     favorites.value = await getFavorites()
   } catch (e) {
+    // 错误已在拦截器提示
   } finally {
     loading.value = false
   }
@@ -26,8 +28,16 @@ async function handleRemoveFav(fav) {
     await toggleFavorite(fav.product.id)
     ElMessage.success('已取消收藏')
     favorites.value = favorites.value.filter((f) => f.id !== fav.id)
-  } catch (e) {}
+  } catch (e) {
+    // 错误已在拦截器提示
+  }
 }
+
+const quickLinks = [
+  { label: '我的订单', icon: Document, to: '/orders' },
+  { label: '购物车', icon: ShoppingCart, to: '/cart' },
+  { label: '我的收藏', icon: Star, to: '/profile' },
+]
 
 onMounted(loadFavorites)
 </script>
@@ -37,10 +47,10 @@ onMounted(loadFavorites)
     <h2 class="page-title">个人中心</h2>
 
     <!-- 用户信息 -->
-    <el-card class="section-card">
+    <el-card class="user-card" shadow="hover">
       <div class="user-info">
         <div class="avatar-placeholder">{{ (userStore.userInfo?.nickname || '?').charAt(0) }}</div>
-        <div>
+        <div class="user-text">
           <h3>{{ userStore.userInfo?.nickname || userStore.userInfo?.username }}</h3>
           <p class="info-text">{{ userStore.userInfo?.phone || '未绑定手机号' }}</p>
         </div>
@@ -48,17 +58,28 @@ onMounted(loadFavorites)
     </el-card>
 
     <!-- 快捷入口 -->
-    <el-card class="section-card">
-      <template #header>快捷入口</template>
+    <el-card class="quick-card" shadow="hover">
       <div class="quick-links">
-        <el-button @click="router.push('/orders')">我的订单</el-button>
-        <el-button @click="router.push('/cart')">购物车</el-button>
+        <div
+          v-for="link in quickLinks" :key="link.label"
+          class="quick-item" @click="router.push(link.to)"
+        >
+          <div class="quick-icon">
+            <el-icon size="22"><component :is="link.icon" /></el-icon>
+          </div>
+          <span>{{ link.label }}</span>
+        </div>
       </div>
     </el-card>
 
     <!-- 我的收藏 -->
-    <el-card class="section-card">
-      <template #header>我的收藏（{{ favorites.length }}）</template>
+    <el-card class="fav-card" shadow="hover">
+      <template #header>
+        <div class="fav-header">
+          <span>我的收藏（{{ favorites.length }}）</span>
+          <el-button text type="primary" size="small" @click="router.push('/products')">去逛逛</el-button>
+        </div>
+      </template>
       <div v-loading="loading">
         <el-empty v-if="!loading && favorites.length === 0" description="暂无收藏" />
 
@@ -72,7 +93,7 @@ onMounted(loadFavorites)
             </div>
           </div>
           <div class="fav-actions">
-            <el-button type="danger" size="small" plain @click="handleRemoveFav(fav)">取消收藏</el-button>
+            <el-button type="danger" size="small" plain round @click="handleRemoveFav(fav)">取消收藏</el-button>
           </div>
         </div>
       </div>
@@ -81,24 +102,132 @@ onMounted(loadFavorites)
 </template>
 
 <style scoped>
-.page-title { margin: 0 0 24px; }
-.section-card { margin-bottom: 16px; max-width: 700px; }
-.user-info { display: flex; gap: 16px; align-items: center; }
-.avatar-placeholder { width: 56px; height: 56px; border-radius: 50%; background: var(--primary);
-  color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; }
-.info-text { color: #999; margin: 4px 0 0; font-size: 13px; }
-.quick-links { display: flex; gap: 8px; }
-
-.fav-item { display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
-.fav-item:last-child { border-bottom: none; }
-.fav-left { display: flex; align-items: center; gap: 12px; cursor: pointer; flex: 1; }
-.fav-thumb, .fav-thumb-placeholder { width: 60px; height: 60px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
-.fav-thumb-placeholder { background: #f5f5f5; display: flex; align-items: center; justify-content: center;
-  font-size: 24px; color: #ccc; }
-.fav-info { display: flex; flex-direction: column; gap: 4px; }
-.fav-name { font-size: 15px; }
-.fav-name:hover { color: var(--primary); }
-.fav-price { color: #f56c6c; font-weight: bold; }
-.fav-actions { flex-shrink: 0; }
+.page-title {
+  margin: 0 0 24px;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+}
+.user-card, .quick-card, .fav-card {
+  margin-bottom: 18px;
+  border-radius: var(--radius-lg);
+}
+.user-info {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.avatar-placeholder {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: bold;
+  box-shadow: var(--shadow);
+}
+.user-text h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: var(--text);
+}
+.info-text {
+  color: var(--text-secondary);
+  margin: 0;
+  font-size: 14px;
+}
+.quick-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 16px;
+}
+.quick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg);
+}
+.quick-item:hover {
+  background: var(--primary-light);
+  transform: translateY(-2px);
+}
+.quick-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow);
+}
+.fav-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+.fav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.fav-item:last-child {
+  border-bottom: none;
+}
+.fav-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  flex: 1;
+}
+.fav-thumb, .fav-thumb-placeholder {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.fav-thumb-placeholder {
+  background: #f5f5f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  color: #ccc;
+}
+.fav-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fav-name {
+  font-size: 15px;
+  color: var(--text);
+  font-weight: 500;
+}
+.fav-name:hover {
+  color: var(--primary);
+}
+.fav-price {
+  color: #f56c6c;
+  font-weight: bold;
+  font-size: 16px;
+}
+.fav-actions {
+  flex-shrink: 0;
+}
 </style>

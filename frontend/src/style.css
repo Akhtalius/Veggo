@@ -4,10 +4,16 @@
   --primary: #67c23a;
   --primary-dark: #529b2e;
   --primary-light: #e1f3d8;
+  --primary-bg: #f6fdf3;
   --bg: #f5f7fa;
+  --card: #fff;
   --text: #333;
   --text-secondary: #666;
   --border: #ebeef5;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.1);
+  --radius: 12px;
+  --radius-lg: 16px;
 
   font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
@@ -38,4 +44,25 @@ a {
 #app {
   width: 100%;
   min-height: 100vh;
+}
+
+/* Element Plus 主题覆盖 */
+.el-button--primary {
+  --el-button-bg-color: var(--primary);
+  --el-button-border-color: var(--primary);
+  --el-button-hover-bg-color: var(--primary-dark);
+  --el-button-hover-border-color: var(--primary-dark);
+}
+.el-tag--success {
+  --el-tag-bg-color: var(--primary-light);
+  --el-tag-border-color: var(--primary-light);
+  --el-tag-text-color: var(--primary-dark);
+}
+.el-pagination.is-background .el-pager li.is-active {
+  background-color: var(--primary) !important;
+}
+.el-radio__input.is-checked .el-radio__inner,
+.el-checkbox__input.is-checked .el-checkbox__inner {
+  background-color: var(--primary);
+  border-color: var(--primary);
 }

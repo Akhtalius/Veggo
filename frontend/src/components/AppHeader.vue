@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ShoppingCart, ArrowDown } from '@element-plus/icons-vue'
+import { ShoppingCart, ArrowDown, House, Goods, MagicStick } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { useCartStore } from '../stores/cart'
 
@@ -10,9 +10,9 @@ const userStore = useUserStore()
 const cartStore = useCartStore()
 
 const navItems = [
-  { label: '首页', to: '/' },
-  { label: '商品', to: '/products' },
-  { label: 'AI 菜谱', to: '/ai' },
+  { label: '首页', to: '/', icon: House },
+  { label: '商品', to: '/products', icon: Goods },
+  { label: 'AI 菜谱', to: '/ai', icon: MagicStick },
 ]
 
 const cartCount = computed(() => cartStore.totalCount || 0)
@@ -21,13 +21,19 @@ const cartCount = computed(() => cartStore.totalCount || 0)
 <template>
   <header class="app-header">
     <div class="header-inner">
-      <div class="logo" @click="router.push('/')">FreshMall</div>
+      <div class="logo" @click="router.push('/')">
+        <span class="logo-icon">🥬</span>
+        <span>FreshMall</span>
+      </div>
       <nav class="nav">
-        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to">{{ item.label }}</RouterLink>
+        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to">
+          <el-icon size="16"><component :is="item.icon" /></el-icon>
+          {{ item.label }}
+        </RouterLink>
       </nav>
       <div class="actions">
-        <el-badge :value="cartCount" :hidden="cartCount === 0" :max="99">
-          <el-button text @click="router.push('/cart')">
+        <el-badge :value="cartCount" :hidden="cartCount === 0" :max="99" class="cart-badge">
+          <el-button text class="action-btn" @click="router.push('/cart')">
             <el-icon size="18"><ShoppingCart /></el-icon>
             购物车
           </el-button>
@@ -35,6 +41,7 @@ const cartCount = computed(() => cartStore.totalCount || 0)
         <template v-if="userStore.isLoggedIn">
           <el-dropdown trigger="click">
             <span class="user-name">
+              <span class="avatar-mini">{{ (userStore.userInfo?.nickname || userStore.userInfo?.username || '我').charAt(0) }}</span>
               {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '我的' }}
               <el-icon><ArrowDown /></el-icon>
             </span>
@@ -49,8 +56,8 @@ const cartCount = computed(() => cartStore.totalCount || 0)
           </el-dropdown>
         </template>
         <template v-else>
-          <el-button text @click="router.push('/login')">登录</el-button>
-          <el-button text @click="router.push('/register')">注册</el-button>
+          <el-button type="primary" size="small" round @click="router.push('/login')">登录</el-button>
+          <el-button text class="action-btn" @click="router.push('/register')">注册</el-button>
         </template>
       </div>
     </div>
@@ -59,39 +66,57 @@ const cartCount = computed(() => cartStore.totalCount || 0)
 
 <style scoped>
 .app-header {
-  background: #fff;
-  border-bottom: 1px solid #eee;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 100;
+  box-shadow: var(--shadow);
 }
 .header-inner {
   max-width: 1200px;
   margin: 0 auto;
-  height: 60px;
+  height: 64px;
   display: flex;
   align-items: center;
   padding: 0 20px;
 }
 .logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 22px;
   font-weight: bold;
-  color: #67c23a;
+  color: var(--primary);
   cursor: pointer;
   margin-right: 40px;
+}
+.logo-icon {
+  font-size: 26px;
 }
 .nav {
   flex: 1;
   display: flex;
-  gap: 24px;
+  gap: 8px;
 }
 .nav a {
-  color: #333;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
   text-decoration: none;
   font-size: 15px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  transition: all 0.2s;
+}
+.nav a:hover {
+  color: var(--primary);
+  background: var(--primary-light);
 }
 .nav a.router-link-active {
-  color: #67c23a;
+  color: var(--primary);
+  background: var(--primary-light);
   font-weight: 500;
 }
 .actions {
@@ -99,15 +124,40 @@ const cartCount = computed(() => cartStore.totalCount || 0)
   align-items: center;
   gap: 8px;
 }
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+.cart-badge :deep(.el-badge__content) {
+  background-color: #f56c6c;
+}
 .user-name {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   cursor: pointer;
-  color: #333;
+  color: var(--text);
   font-size: 14px;
+  padding: 4px 8px;
+  border-radius: 20px;
+  transition: all 0.2s;
 }
 .user-name:hover {
   color: var(--primary);
+  background: var(--primary-light);
+}
+.avatar-mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
 }
 </style>

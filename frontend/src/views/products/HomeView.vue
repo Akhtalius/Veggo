@@ -15,9 +15,9 @@ const hotProducts = ref([])
 const loading = ref(false)
 
 const banners = [
-  { title: '新鲜水果 产地直发', subtitle: '当季优选 品质保证', color: '#67c23a' },
-  { title: '有机蔬菜 健康生活', subtitle: '无农药 绿色种植', color: '#95d475' },
-  { title: 'AI 智能菜谱', subtitle: '不知道吃什么？问 AI', color: '#409eff' },
+  { title: '新鲜水果 产地直发', subtitle: '当季优选 品质保证', color: 'linear-gradient(90deg, #67c23a, #95d475)' },
+  { title: '有机蔬菜 健康生活', subtitle: '无农药 绿色种植', color: 'linear-gradient(90deg, #529b2e, #85ce61)' },
+  { title: 'AI 智能菜谱', subtitle: '不知道吃什么？问 AI', color: 'linear-gradient(90deg, #409eff, #79bbff)' },
 ]
 
 onMounted(async () => {
@@ -62,8 +62,8 @@ function goCategory(catId) {
       <div class="category-grid" v-loading="loading">
         <div v-for="cat in categories" :key="cat.id" class="category-card" @click="goCategory(cat.id)">
           <div class="category-icon">{{ cat.name.charAt(0) }}</div>
-          <span>{{ cat.name }}</span>
-          <el-tag size="small" type="info">{{ cat.product_count }} 件</el-tag>
+          <span class="category-name">{{ cat.name }}</span>
+          <el-tag size="small" type="info" effect="plain">{{ cat.product_count }} 件</el-tag>
         </div>
       </div>
     </div>
@@ -72,7 +72,7 @@ function goCategory(catId) {
     <div class="section">
       <div class="section-header">
         <h3 class="section-title">热销商品</h3>
-        <el-button text @click="router.push('/products')">查看更多 →</el-button>
+        <el-button text type="primary" @click="router.push('/products')">查看更多 →</el-button>
       </div>
       <div class="product-grid" v-loading="loading">
         <div v-for="product in hotProducts" :key="product.id" class="product-card">
@@ -96,9 +96,10 @@ function goCategory(catId) {
 
 <style scoped>
 .banner-carousel {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
+  box-shadow: var(--shadow);
 }
 .banner-item {
   height: 100%;
@@ -107,28 +108,31 @@ function goCategory(catId) {
   justify-content: center;
   align-items: center;
   color: #fff;
+  text-align: center;
 }
 .banner-item h2 {
-  font-size: 32px;
-  margin: 0 0 8px;
+  font-size: 34px;
+  margin: 0 0 10px;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.15);
 }
 .banner-item p {
   font-size: 16px;
-  opacity: 0.9;
+  opacity: 0.95;
 }
 .section {
-  margin-bottom: 32px;
+  margin-bottom: 36px;
 }
 .section-title {
   font-size: 20px;
-  margin: 0 0 16px;
-  color: #333;
+  margin: 0 0 18px;
+  color: var(--text);
+  font-weight: 600;
 }
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 .category-grid {
   display: grid;
@@ -139,41 +143,53 @@ function goCategory(catId) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px;
-  background: #fff;
-  border-radius: 8px;
+  padding: 18px 12px;
+  background: var(--card);
+  border-radius: var(--radius);
   cursor: pointer;
-  transition: box-shadow 0.2s;
-  gap: 8px;
+  transition: all 0.25s;
+  gap: 10px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
 }
 .category-card:hover {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-3px);
+  border-color: var(--primary-light);
 }
 .category-icon {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: var(--primary-light);
-  color: var(--primary);
+  color: var(--primary-dark);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
   font-weight: bold;
 }
+.category-name {
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 500;
+}
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px;
 }
 .product-card {
-  background: #fff;
-  border-radius: 8px;
+  background: var(--card);
+  border-radius: var(--radius);
   overflow: hidden;
-  transition: box-shadow 0.2s;
+  transition: all 0.25s;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
 }
 .product-card:hover {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-4px);
 }
 .product-image {
   height: 180px;
@@ -188,20 +204,26 @@ function goCategory(catId) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s;
+}
+.product-card:hover .product-image img {
+  transform: scale(1.05);
 }
 .image-placeholder {
   font-size: 48px;
   color: #ccc;
 }
 .product-info {
-  padding: 12px;
+  padding: 14px;
 }
 .product-info h4 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 15px;
+  color: var(--text);
 }
 .product-info h4:hover {
   color: var(--primary);
@@ -210,7 +232,7 @@ function goCategory(catId) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .price {
   color: #f56c6c;

@@ -14,7 +14,6 @@ const loading = ref(false)
 // 购物车条目（统一格式：登录态来自后端，未登录来自 localStorage）
 const displayItems = computed(() => {
   if (userStore.isLoggedIn) {
-    // 后端格式：item.product.name, item.product.price, item.product.main_image
     return cartStore.items.map((item) => ({
       id: item.id,
       cart_id: item.id,
@@ -27,7 +26,6 @@ const displayItems = computed(() => {
       subtotal: item.subtotal || Number(item.product?.price || item.price) * item.quantity,
     }))
   }
-  // 本地格式
   return cartStore.items.map((item) => ({
     id: item.product_id,
     cart_id: null,
@@ -82,7 +80,9 @@ async function handleChangeQuantity(item, newQty) {
   if (userStore.isLoggedIn) {
     try {
       await cartStore.updateQuantity(item.cart_id, newQty)
-    } catch (e) {}
+    } catch (e) {
+      // 错误已在拦截器提示
+    }
   } else {
     const local = cartStore.items.find((i) => i.product_id === item.product_id)
     if (local) {
@@ -97,7 +97,9 @@ async function handleToggleSelected(item) {
   if (userStore.isLoggedIn) {
     try {
       await cartStore.updateSelected(item.cart_id, !item.selected)
-    } catch (e) {}
+    } catch (e) {
+      // 错误已在拦截器提示
+    }
   } else {
     const local = cartStore.items.find((i) => i.product_id === item.product_id)
     if (local) {
@@ -137,7 +139,9 @@ async function handleClear() {
       cartStore.loadLocal()
     }
     ElMessage.success('已清空')
-  } catch (e) {}
+  } catch (e) {
+    // 用户取消
+  }
 }
 
 function handleCheckout() {
@@ -145,7 +149,6 @@ function handleCheckout() {
     ElMessage.warning('请选择要结算的商品')
     return
   }
-  // 跳转结算页，传递选中的 cart_item_ids
   const selectedIds = displayItems.value
     .filter((i) => i.selected)
     .map((i) => i.cart_id || i.id)
@@ -162,57 +165,59 @@ onMounted(loadCart)
     <div v-loading="loading">
       <!-- 空购物车 -->
       <el-empty v-if="displayItems.length === 0" description="购物车空空如也">
-        <el-button type="primary" @click="router.push('/products')">去逛逛</el-button>
+        <el-button type="primary" round @click="router.push('/products')">去逛逛</el-button>
       </el-empty>
 
       <!-- 购物车列表 -->
       <template v-else>
-        <el-table :data="displayItems" style="width: 100%" row-key="id">
-          <el-table-column width="50">
-            <template #default="{ row }">
-              <el-checkbox :model-value="row.selected" @change="handleToggleSelected(row)" />
-            </template>
-          </el-table-column>
+        <el-card class="cart-table-card" shadow="hover">
+          <el-table :data="displayItems" style="width: 100%" row-key="id">
+            <el-table-column width="50">
+              <template #default="{ row }">
+                <el-checkbox :model-value="row.selected" @change="handleToggleSelected(row)" />
+              </template>
+            </el-table-column>
 
-          <el-table-column label="商品" min-width="300">
-            <template #default="{ row }">
-              <div class="product-cell" @click="router.push(`/products/${row.product_id}`)">
-                <img v-if="row.main_image" :src="row.main_image" :alt="row.name" class="cart-thumb" />
-                <div v-else class="cart-thumb-placeholder">{{ row.name.charAt(0) }}</div>
-                <span class="product-name">{{ row.name }}</span>
-              </div>
-            </template>
-          </el-table-column>
+            <el-table-column label="商品" min-width="300">
+              <template #default="{ row }">
+                <div class="product-cell" @click="router.push(`/products/${row.product_id}`)">
+                  <img v-if="row.main_image" :src="row.main_image" :alt="row.name" class="cart-thumb" />
+                  <div v-else class="cart-thumb-placeholder">{{ row.name.charAt(0) }}</div>
+                  <span class="product-name">{{ row.name }}</span>
+                </div>
+              </template>
+            </el-table-column>
 
-          <el-table-column label="单价" width="100">
-            <template #default="{ row }">
-              <span class="price">¥{{ row.price }}</span>
-            </template>
-          </el-table-column>
+            <el-table-column label="单价" width="100">
+              <template #default="{ row }">
+                <span class="price">¥{{ row.price }}</span>
+              </template>
+            </el-table-column>
 
-          <el-table-column label="数量" width="140">
-            <template #default="{ row }">
-              <el-input-number
-                :model-value="row.quantity"
-                :min="1"
-                size="small"
-                @change="(val) => handleChangeQuantity(row, val)"
-              />
-            </template>
-          </el-table-column>
+            <el-table-column label="数量" width="140">
+              <template #default="{ row }">
+                <el-input-number
+                  :model-value="row.quantity"
+                  :min="1"
+                  size="small"
+                  @change="(val) => handleChangeQuantity(row, val)"
+                />
+              </template>
+            </el-table-column>
 
-          <el-table-column label="小计" width="100">
-            <template #default="{ row }">
-              <span class="price">¥{{ Number(row.subtotal).toFixed(2) }}</span>
-            </template>
-          </el-table-column>
+            <el-table-column label="小计" width="100">
+              <template #default="{ row }">
+                <span class="price">¥{{ Number(row.subtotal).toFixed(2) }}</span>
+              </template>
+            </el-table-column>
 
-          <el-table-column label="操作" width="80">
-            <template #default="{ row }">
-              <el-button text type="danger" @click="handleRemove(row)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+            <el-table-column label="操作" width="80">
+              <template #default="{ row }">
+                <el-button text type="danger" @click="handleRemove(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-card>
 
         <!-- 结算栏 -->
         <div class="checkout-bar">
@@ -225,7 +230,7 @@ onMounted(loadCart)
               已选 <strong>{{ selectedCount }}</strong> 件，合计：
               <span class="total-price">¥{{ selectedTotalPrice.toFixed(2) }}</span>
             </span>
-            <el-button type="danger" size="large" :disabled="selectedCount === 0" @click="handleCheckout">
+            <el-button type="danger" size="large" round :disabled="selectedCount === 0" @click="handleCheckout">
               去结算
             </el-button>
           </div>
@@ -238,7 +243,12 @@ onMounted(loadCart)
 <style scoped>
 .page-title {
   margin: 0 0 24px;
-  color: #333;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+}
+.cart-table-card {
+  border-radius: var(--radius-lg);
 }
 .product-cell {
   display: flex;
@@ -247,15 +257,15 @@ onMounted(loadCart)
   cursor: pointer;
 }
 .cart-thumb {
-  width: 60px;
-  height: 60px;
-  border-radius: 4px;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
   object-fit: cover;
 }
 .cart-thumb-placeholder {
-  width: 60px;
-  height: 60px;
-  border-radius: 4px;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
   background: #f5f5f5;
   display: flex;
   align-items: center;
@@ -275,12 +285,12 @@ onMounted(loadCart)
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
-  background: #fff;
-  border-radius: 8px;
+  background: var(--card);
+  border-radius: var(--radius);
   margin-top: 16px;
   position: sticky;
-  bottom: 0;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+  bottom: 12px;
+  box-shadow: var(--shadow-hover);
 }
 .left {
   display: flex;
@@ -297,7 +307,7 @@ onMounted(loadCart)
 }
 .total-price {
   color: #f56c6c;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: bold;
 }
 </style>

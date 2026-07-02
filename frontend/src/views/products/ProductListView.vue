@@ -87,7 +87,7 @@ watch(() => route.query, (q) => {
     <div class="search-bar">
       <el-input
         v-model="searchKeyword"
-        placeholder="搜索商品名称"
+        placeholder="搜索生鲜商品"
         clearable
         size="large"
         @input="handleSearch"
@@ -101,13 +101,18 @@ watch(() => route.query, (q) => {
 
     <!-- 分类导航 -->
     <div class="filter-bar">
-      <el-button :type="selectedCategory === null ? 'primary' : 'default'" @click="handleCategoryChange(null)">
+      <el-button
+        :type="selectedCategory === null ? 'primary' : 'default'"
+        round
+        @click="handleCategoryChange(null)"
+      >
         全部
       </el-button>
       <el-button
         v-for="cat in categories"
         :key="cat.id"
         :type="selectedCategory === cat.id ? 'primary' : 'default'"
+        round
         @click="handleCategoryChange(cat.id)"
       >
         {{ cat.name }}
@@ -153,6 +158,7 @@ watch(() => route.query, (q) => {
         :total="total"
         layout="prev, pager, next"
         @current-change="handlePageChange"
+        background
       />
     </div>
   </div>
@@ -160,42 +166,54 @@ watch(() => route.query, (q) => {
 
 <style scoped>
 .search-bar {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
+}
+.search-bar :deep(.el-input__wrapper) {
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 4px 16px;
 }
 .filter-bar {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   align-items: center;
   margin-bottom: 20px;
-  padding: 12px;
-  background: #fff;
-  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.filter-bar .el-button {
+  border-radius: 20px;
 }
 .sort-group {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 .sort-group span {
-  color: #666;
+  color: var(--text-secondary);
   font-size: 14px;
 }
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px;
   min-height: 200px;
 }
 .product-card {
-  background: #fff;
-  border-radius: 8px;
+  background: var(--card);
+  border-radius: var(--radius);
   overflow: hidden;
-  transition: box-shadow 0.2s;
+  transition: all 0.25s;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
 }
 .product-card:hover {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-4px);
 }
 .product-image {
   height: 180px;
@@ -210,20 +228,26 @@ watch(() => route.query, (q) => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s;
+}
+.product-card:hover .product-image img {
+  transform: scale(1.05);
 }
 .image-placeholder {
   font-size: 48px;
   color: #ccc;
 }
 .product-info {
-  padding: 12px;
+  padding: 14px;
 }
 .product-info h4 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 15px;
+  color: var(--text);
 }
 .product-info h4:hover {
   color: var(--primary);
@@ -232,7 +256,7 @@ watch(() => route.query, (q) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .price {
   color: #f56c6c;
@@ -246,6 +270,6 @@ watch(() => route.query, (q) => {
 .pagination {
   display: flex;
   justify-content: center;
-  margin-top: 24px;
+  margin-top: 28px;
 }
 </style>

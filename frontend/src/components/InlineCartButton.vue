@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { Plus, Minus } from '@element-plus/icons-vue'
 import { useCartStore } from '../stores/cart'
 import { ElMessage } from 'element-plus'
 
@@ -18,19 +19,21 @@ async function handleAdd() {
   try {
     await cartStore.setProductQuantity(props.product, 1)
     ElMessage.success('已加入购物车')
-  } catch (e) {}
+  } catch (e) {
+    // 错误已在拦截器提示
+  }
 }
 
 async function handleChange(newVal) {
   if (newVal < 0) return
   try {
+    await cartStore.setProductQuantity(props.product, newVal)
     if (newVal === 0) {
-      await cartStore.setProductQuantity(props.product, 0)
       ElMessage.success('已从购物车移除')
-    } else {
-      await cartStore.setProductQuantity(props.product, newVal)
     }
-  } catch (e) {}
+  } catch (e) {
+    // 错误已在拦截器提示
+  }
 }
 </script>
 
@@ -41,8 +44,10 @@ async function handleChange(newVal) {
     type="primary"
     size="small"
     round
+    class="add-btn"
     @click="handleAdd"
   >
+    <el-icon size="14"><Plus /></el-icon>
     加入购物车
   </el-button>
 
@@ -51,19 +56,30 @@ async function handleChange(newVal) {
     <el-button
       size="small"
       circle
+      class="qty-btn"
       @click="handleChange(qty - 1)"
-    >−</el-button>
+    >
+      <el-icon size="12"><Minus /></el-icon>
+    </el-button>
     <span class="qty-display">{{ qty }}</span>
     <el-button
       size="small"
       circle
       type="primary"
+      class="qty-btn"
       @click="handleChange(qty + 1)"
-    >+</el-button>
+    >
+      <el-icon size="12"><Plus /></el-icon>
+    </el-button>
   </div>
 </template>
 
 <style scoped>
+.add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .inline-cart-control {
   display: inline-flex;
   align-items: center;
@@ -74,6 +90,11 @@ async function handleChange(newVal) {
   text-align: center;
   font-weight: bold;
   font-size: 15px;
-  color: #333;
+  color: var(--text);
+}
+.qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>
