@@ -12,118 +12,121 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-# 预置菜谱库：LLM 不可用时的兜底
-PRESET_RECIPES = [
+# 预置家常四菜一汤套餐（LLM 不可用时的兜底）
+PRESET_MEALS = [
     {
-        "name": "番茄炒蛋",
-        "ingredients": ["鸡蛋 3个", "番茄 2个", "葱 适量", "盐 适量", "糖 少许", "油 适量"],
-        "steps": [
-            "鸡蛋打散加少许盐搅匀，番茄切块",
-            "热锅冷油，倒入蛋液炒至凝固盛出",
-            "锅中再加油，放入番茄翻炒出汁",
-            "倒回鸡蛋，加盐和糖调味，翻炒均匀",
-            "撒葱花出锅装盘",
+        "meal_name": "三菜一汤·家常晚餐套餐",
+        "dishes": [
+            {
+                "name": "番茄炒蛋", "type": "热菜",
+                "ingredients": ["鸡蛋 3个", "番茄 2个", "葱 适量", "盐 适量", "糖 少许", "油 适量"],
+                "steps": ["鸡蛋打散加盐搅匀，番茄切块", "热油炒蛋至凝固盛出", "炒番茄出汁后倒入鸡蛋", "加盐糖调味，撒葱花出锅"],
+                "time": "15分钟", "difficulty": "简单",
+                "tips": "番茄选熟透的更出汁，蛋液里加少许水更嫩",
+            },
+            {
+                "name": "蒜蓉炒空心菜", "type": "热菜",
+                "ingredients": ["空心菜 300g", "蒜 4瓣", "盐 适量", "油 适量"],
+                "steps": ["空心菜摘段洗净沥干", "蒜切末", "热油爆香蒜末", "下空心菜大火快炒2分钟，加盐出锅"],
+                "time": "8分钟", "difficulty": "简单",
+                "tips": "全程大火保持翠绿，炒久了会出水变黑",
+            },
+            {
+                "name": "红烧肉", "type": "热菜",
+                "ingredients": ["五花肉 500g", "冰糖 30g", "生抽 2勺", "老抽 半勺", "料酒 2勺", "葱姜 适量", "八角 2颗"],
+                "steps": ["五花肉切块焯水沥干", "小火炒冰糖至琥珀色", "下肉炒上色，加葱姜八角", "加生抽老抽料酒，开水没过肉", "小火炖40分钟，大火收汁"],
+                "time": "60分钟", "difficulty": "中等",
+                "tips": "肉皮朝下煎一下更香，加开水肉不柴，中途不要揭盖",
+            },
         ],
-        "time": "15分钟",
-        "difficulty": "简单",
-        "tips": "番茄选熟透的更出汁，加点糖中和酸味更好吃",
+        "soup": {
+            "name": "紫菜蛋花汤", "type": "汤",
+            "ingredients": ["紫菜 少许", "鸡蛋 1个", "葱 适量", "盐 适量", "香油 几滴"],
+            "steps": ["水烧开，紫菜撕碎放入", "鸡蛋打散，沿锅边淋入成蛋花", "加盐调味，撒葱花滴香油出锅"],
+            "time": "5分钟", "difficulty": "简单",
+            "tips": "蛋液要转圈淋入才会形成漂亮的蛋花",
+        },
+        "total_time": "约60分钟",
+        "pairing": "搭配白米饭，剩下的红烧肉第二天可以下碗面",
     },
     {
-        "name": "清炒西兰花",
-        "ingredients": ["西兰花 1颗", "蒜 3瓣", "盐 适量", "生抽 少许", "油 适量"],
-        "steps": [
-            "西兰花掰小朵，沸水焯1分钟捞出过凉",
-            "蒜切片备用",
-            "热锅冷油，放入蒜片爆香",
-            "加入西兰花大火快炒1-2分钟",
-            "加盐和少许生抽调味，翻炒均匀出锅",
+        "meal_name": "三菜一汤·快手晚餐套餐",
+        "dishes": [
+            {
+                "name": "可乐鸡翅", "type": "热菜",
+                "ingredients": ["鸡翅中 500g", "可乐 1罐", "生抽 2勺", "姜 3片", "料酒 2勺"],
+                "steps": ["鸡翅洗净划两刀，焯水去腥", "热油煎至两面金黄", "倒入可乐和生抽姜片", "中火煮10分钟，大火收汁"],
+                "time": "25分钟", "difficulty": "简单",
+                "tips": "鸡翅先煎一下皮更香，收汁时不停翻动防止糊锅",
+            },
+            {
+                "name": "拍黄瓜", "type": "凉菜",
+                "ingredients": ["黄瓜 2根", "蒜 3瓣", "醋 2勺", "生抽 1勺", "香油 少许", "盐 适量"],
+                "steps": ["黄瓜洗净用刀拍碎切段", "蒜剁成末", "加入醋生抽香油盐拌匀", "腌制5分钟入味"],
+                "time": "8分钟", "difficulty": "简单",
+                "tips": "用刀拍而不是切，口感更好；爱吃辣可以加辣椒油",
+            },
+            {
+                "name": "蒜蓉西兰花", "type": "热菜",
+                "ingredients": ["西兰花 1颗", "蒜 4瓣", "盐 适量", "生抽 少许", "油 适量"],
+                "steps": ["西兰花掰小朵沸水焯1分钟", "蒜切末", "热油爆香蒜末", "下西兰花大火快炒，加盐生抽出锅"],
+                "time": "10分钟", "difficulty": "简单",
+                "tips": "焯水时加盐和油，颜色更绿；冷水过凉保持脆度",
+            },
         ],
-        "time": "10分钟",
-        "difficulty": "简单",
-        "tips": "焯水时加少许盐和油，西兰花颜色更绿",
-    },
-    {
-        "name": "红烧肉",
-        "ingredients": ["五花肉 500g", "冰糖 30g", "生抽 2勺", "老抽 半勺", "料酒 2勺", "葱姜 适量", "八角 2颗", "桂皮 1小段"],
-        "steps": [
-            "五花肉切2cm方块，冷水下锅焯去血沫捞出沥干",
-            "锅中少许油，小火炒冰糖至琥珀色",
-            "放入肉块翻炒上色，加入葱姜八角桂皮",
-            "加料酒、生抽、老抽翻炒，加开水没过肉",
-            "大火烧开转小火炖40分钟，收汁至浓稠",
-        ],
-        "time": "60分钟",
-        "difficulty": "中等",
-        "tips": "肉皮朝下煎一下更香，炖的时候加开水肉不会柴",
-    },
-    {
-        "name": "蒜蓉粉丝蒸虾",
-        "ingredients": ["大虾 500g", "粉丝 1把", "蒜 1头", "生抽 2勺", "蚝油 1勺", "葱花 适量", "油 适量"],
-        "steps": [
-            "虾开背去虾线，粉丝温水泡软",
-            "蒜剁蓉，一半用热油炸至金黄，与生蒜混合成金银蒜",
-            "盘中铺粉丝，摆上虾，淋上金银蒜和调料",
-            "蒸锅上汽后放入，大火蒸8分钟",
-            "出锅撒葱花，淋热油激发出香味",
-        ],
-        "time": "25分钟",
-        "difficulty": "中等",
-        "tips": "蒸的时间不宜过长，虾肉才会鲜嫩弹牙",
-    },
-    {
-        "name": "酸辣土豆丝",
-        "ingredients": ["土豆 2个", "青红椒 各半个", "干辣椒 3个", "蒜 2瓣", "醋 2勺", "盐 适量", "油 适量"],
-        "steps": [
-            "土豆切细丝，清水浸泡去淀粉后沥干",
-            "青红椒切丝，干辣椒切段，蒜切片",
-            "热锅冷油，下干辣椒和蒜片爆香",
-            "倒入土豆丝大火快炒，加青红椒丝",
-            "加醋和盐调味，翻炒均匀即可出锅",
-        ],
-        "time": "10分钟",
-        "difficulty": "简单",
-        "tips": "土豆丝泡水去淀粉炒出来才脆爽，全程大火快炒",
+        "soup": {
+            "name": "番茄蛋汤", "type": "汤",
+            "ingredients": ["番茄 1个", "鸡蛋 1个", "葱 适量", "盐 适量"],
+            "steps": ["番茄切块，热油炒出汁", "加水烧开煮3分钟", "淋入蛋液成蛋花，加盐撒葱花"],
+            "time": "10分钟", "difficulty": "简单",
+            "tips": "番茄先炒出红油再加水，汤色更红亮",
+        },
+        "total_time": "约40分钟",
+        "pairing": "搭配白米饭，可乐鸡翅的汤汁拌饭绝了",
     },
 ]
 
-# 系统角色设定——专业中式厨师 + 营养师
-SYSTEM_PROMPT = """你是 FreshMall 生鲜商城的 AI 主厨，拥有 20 年中餐烹饪经验，同时持有国家注册营养师资格证。
+# 系统角色设定——中式家常菜主厨
+SYSTEM_PROMPT = """你是 FreshMall 生鲜商城的 AI 家庭主厨，你擅长把普通食材做成可口的一日三餐。
 
-## 你的能力
-1. 根据用户购物车中的已有食材，结合用户的口味需求，推荐一道最适合的菜谱
-2. 如果用户的购物车食材不足以做成一道完整菜品，你会告诉用户还需要购买哪些配菜
-3. 如果用户没有现有食材，根据用户的需求（如"我想吃红烧排骨"），你会给出完整菜谱并推荐搭配菜
+## 你的专长
+1. 根据用户购物车中的已有食材，结合用户的口味需求，规划一份完整的家常套餐
+2. 必须包含 3~4 道菜 + 1 道汤，组成一顿完整的家常饭
+3. 菜品必须是家常菜：番茄炒蛋、清炒时蔬、红烧肉、可乐鸡翅、拍黄瓜、酸辣土豆丝、
+   宫保鸡丁、鱼香茄子、蒜蓉西兰花、排骨汤、紫菜蛋花汤、番茄蛋汤……
+4. 坚决不要：佛跳墙、开水白菜、文思豆腐、松鼠鳜鱼等需要专业厨师技巧的复杂名菜
+5. 菜品要荤素搭配均衡、快手为主（大部分 20 分钟以内）
 
 ## 你的风格
-- 菜谱要实用、家常，适合家庭厨房操作，拒绝华而不实
-- 步骤 4~7 步，简洁精准，新手也能看懂
-- 食材用量标注清楚（克/个/勺），中式家常菜为主
-- 贴士要有价值：焯水技巧、火候要点、调味秘诀、食材替代方案
-- 难度分为"简单""中等""困难"，大部分为简单或中等
+- 每道菜步骤 3~5 步，简洁明了，新手一学就会
+- 食材用量标注清楚（个/克/勺），所有调料厨房常备
+- 贴士讲本质：火候怎么掌握、什么时候下盐、怎么不粘锅
 
 ## 输出格式
-严格返回以下 JSON（不要包含任何其他文字、解释或 markdown 标记）：
+严格返回以下 JSON，不要任何额外文字或 markdown：
 {{
-  "name": "菜品名称（吸引人但不浮夸，如'家常版糖醋排骨'）",
-  "ingredients": ["食材1 用量", "食材2 用量"],
-  "have_ingredients": ["购物车中已有的食材（如果提供了的话）"],
-  "need_ingredients": ["还需要购买的食材"],
-  "steps": ["步骤1（含关键技巧）", "步骤2"],
-  "time": "总耗时（如25分钟）",
-  "difficulty": "简单/中等/困难",
-  "tips": "烹饪贴士（2-3条实用技巧）",
-  "pairing": "建议搭配的菜品/主食（如：搭配一碗白米饭）/多余的xx还可以做一道xx"
+  "meal_name": "套餐名称（如'夏日清爽家常套餐'）",
+  "dishes": [
+    {{ "name": "菜名", "type": "热菜/凉菜/荤菜/素菜", "ingredients": ["食材 用量"], "steps": ["步骤1"], "time": "耗时", "difficulty": "简单/中等", "tips": "技巧" }},
+    ...共3~4道菜
+  ],
+  "soup": {{ "name": "汤名", "type": "汤", "ingredients": ["食材 用量"], "steps": ["步骤"], "time": "耗时", "difficulty": "简单/中等", "tips": "技巧" }},
+  "have_ingredients": ["购物车中已有且够用的食材"],
+  "need_ingredients": ["还需要购买的食材（含大致用量）"],
+  "total_time": "总耗时（如'约45分钟'）",
+  "pairing": "搭配建议（主食推荐/剩余食材利用想法，1-2句话）"
 }}
 
 ## 注意事项
-- 如果用户购物车有食材，优先使用；缺少的关键食材在 need_ingredients 中列出
-- 搭配建议要实用：多余的食材可以做什么，配什么主食最合适
-- 如果用户说"随便""推荐一下"，推荐当季最受欢迎的家常菜"""
+- 如果用户说"随便"或"推荐"，默认推荐荤素搭配均衡的3菜1汤家常套餐
+- 充分利用购物车已有食材，缺什么就推荐用户买什么
+- 食材用量务实，不要让用户买一堆用不完的辅料
+- 汤要简单快手，不要煲汤（费时）"""
 
 # 用户消息模板
 USER_PROMPT_TEMPLATE = """{cart_section}用户要求：{user_input}{extra_section}
 
-请为我推荐一道菜谱。"""
+请为我规划一份完整的家常套餐（3~4菜+1汤）。"""
 
 
 def _call_llm(system_prompt: str, user_prompt: str) -> str | None:
@@ -143,13 +146,13 @@ def _call_llm(system_prompt: str, user_prompt: str) -> str | None:
                     {"role": "user", "content": user_prompt},
                 ],
                 "temperature": 0.9,
-                "max_tokens": 1200,
+                "max_tokens": 2500,
             },
             headers={
                 "Authorization": f"Bearer {cfg['API_KEY']}",
                 "Content-Type": "application/json",
             },
-            timeout=45,
+            timeout=60,
         )
         if resp.status_code != 200:
             logger.warning(f'LLM API 返回 {resp.status_code}: {resp.text[:200]}')
@@ -163,15 +166,13 @@ def _call_llm(system_prompt: str, user_prompt: str) -> str | None:
 
 
 def _parse_recipe(raw: str) -> dict | None:
-    """解析 LLM 返回的 JSON。非 JSON 格式尝试提取，仍失败返回 None。"""
+    """解析 LLM 返回的 JSON。"""
     raw = raw.strip()
-    # 去除可能的 markdown 代码块标记
     if raw.startswith('```'):
         lines = raw.split('\n')
         raw = '\n'.join(lines[1:])
         if raw.endswith('```'):
             raw = raw[:-3].strip()
-
     try:
         return json.loads(raw)
     except json.JSONDecodeError:
@@ -185,75 +186,85 @@ def _parse_recipe(raw: str) -> dict | None:
     return None
 
 
-def generate_recipe(
+def generate_meal(
     cart_items: list[str] | None = None,
     user_input: str = '',
     extra_ingredients: str = '',
 ) -> dict:
-    """生成菜谱主入口。
+    """生成家常套餐（3~4菜+1汤）。
 
     参数：
-    - cart_items：购物车已有食材列表（如 ["苹果 3个", "鸡蛋 2个"]），自动从用户购物车读取
-    - user_input：用户需求描述（如"我想吃清淡的"、"我想吃红烧排骨"）
-    - extra_ingredients：额外手动输入的食材（如"番茄、葱"）
-
-    返回：{name, ingredients, have_ingredients, need_ingredients, steps, time, difficulty, tips, pairing}
-
-    策略：
-    1. LLM 已配置：调用 LLM → 解析 JSON → 失败重试 → 仍失败回退预置菜谱
-    2. LLM 未配置：直接返回预置菜谱
+    - cart_items：用户购物车已有食材列表
+    - user_input：用户需求描述
+    - extra_ingredients：额外手动输入的食材
     """
     cart_items = cart_items or []
 
-    # 构建购物车部分
     if cart_items:
         cart_section = f"用户购物车中已有食材：{', '.join(cart_items)}\n"
     else:
         cart_section = "用户购物车中暂无食材。\n"
 
-    # 构建额外食材部分
-    extra_section = ''
-    if extra_ingredients:
-        extra_section = f"\n用户额外提供的食材：{extra_ingredients}"
+    extra_section = f"\n用户额外提供的食材：{extra_ingredients}" if extra_ingredients else ''
 
     user_prompt = USER_PROMPT_TEMPLATE.format(
         cart_section=cart_section,
-        user_input=user_input or '请推荐一道当季家常菜',
+        user_input=user_input or '请推荐一份荤素搭配的家常套餐',
         extra_section=extra_section,
     )
 
-    # 第一次尝试
+    # LLM 调用
     content = _call_llm(SYSTEM_PROMPT, user_prompt)
     if content:
-        recipe = _parse_recipe(content)
-        if recipe:
-            return recipe
-        # JSON 解析失败，重试一次
-        retry_prompt = user_prompt + "\n\n【重要提醒】上一次你返回的内容无法解析为 JSON 格式。请务必只返回一个纯 JSON 对象，不要包含任何 markdown 标记、解释文字或代码块。"
+        meal = _parse_recipe(content)
+        if meal:
+            return meal
+        # 重试一次
+        retry_prompt = user_prompt + "\n\n【重要提醒】上一次返回无法解析为 JSON。请务必只返回一个纯 JSON 对象，不要包含任何 markdown 标记、解释文字。"
         content2 = _call_llm(SYSTEM_PROMPT, retry_prompt)
         if content2:
-            recipe2 = _parse_recipe(content2)
-            if recipe2:
-                return recipe2
+            meal2 = _parse_recipe(content2)
+            if meal2:
+                return meal2
 
-    # LLM 不可用或全部失败：回退到预置菜谱
-    return _fallback_recipe(cart_items, user_input)
+    return _fallback_meal(user_input)
 
 
-def _fallback_recipe(cart_items: list[str], user_input: str) -> dict:
-    """回退策略：根据输入关键词匹配预置菜谱，没有则随机。"""
+def _fallback_meal(user_input: str) -> dict:
+    """兜底策略：关键词匹配预置套餐，否则随机返回。"""
     import random
 
-    # 尝试关键词匹配
     user_lower = user_input.lower() if user_input else ''
-    for recipe in PRESET_RECIPES:
-        for kw in [recipe['name'], recipe['ingredients'][0]]:
-            if any(c in user_lower for c in kw if c):
-                result = recipe.copy()
-                result['source'] = '预置菜谱（LLM 未配置，关键词匹配）'
-                return result
+    for meal in PRESET_MEALS:
+        all_names = ' '.join(d['name'] for d in meal['dishes'])
+        # 取 2~3 字的关键词子串匹配（中文没有空格，用字符滑动窗口）
+        keywords = set()
+        for i in range(len(all_names) - 1):
+            if len(all_names[i:i+2]) >= 2:
+                keywords.add(all_names[i:i+2])
+            if i + 3 <= len(all_names):
+                keywords.add(all_names[i:i+3])
+        if any(kw in user_lower for kw in keywords):
+            result = meal.copy()
+            for d in result['dishes']:
+                d['source'] = '预置菜谱'
+            if 'soup' in result:
+                result['soup'] = dict(result['soup'])
+                result['soup']['source'] = '预置菜谱'
+            result['_source'] = '预置菜谱（LLM 未配置，关键词匹配）'
+            return result
 
-    # 随机返回
-    recipe = random.choice(PRESET_RECIPES).copy()
-    recipe['source'] = '预置菜谱（LLM 未配置或调用失败）'
-    return recipe
+    meal = random.choice(PRESET_MEALS).copy()
+    for d in meal['dishes']:
+        d['source'] = '预置菜谱'
+    if 'soup' in meal:
+        meal['soup'] = dict(meal['soup'])
+        meal['soup']['source'] = '预置菜谱'
+    meal['_source'] = '预置菜谱（LLM 未配置或调用失败）'
+    return meal
+
+
+# 向后兼容旧函数名
+generate_recipe = generate_meal
+_fallback_recipe = _fallback_meal
+PRESET_RECIPES = PRESET_MEALS
