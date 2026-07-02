@@ -1,10 +1,13 @@
-"""会员系统视图：注册/登录/me/微博 OAuth。"""
+"""会员系统视图：注册/登录/me/微博 OAuth/头像上传。"""
 
+import os
 import secrets
 import urllib.parse
+from pathlib import Path
 
 import requests
 from django.conf import settings
+from django.core.files.storage import default_storage
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -75,6 +78,51 @@ class MeView(APIView):
 
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+
+class AvatarUploadView(APIView):
+    """上传用户头像：POST /api/users/me/avatar/
+
+    将图片保存到 media/avatars/，并返回可访问的 avatar URL。
+    支持常见图片格式，大小限制 2MB。
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    MAX_SIZE = 2 * 1024 * 1024  # 2MB
+    ALLOWED_TYPES = {'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
+
+    def post(self, request):
+        file = request.FILES.get('avatar')
+        if not file:
+            return Response({'detail': '请选择要上传的头像文件'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if file.content_type not in self.ALLOWED_TYPES:
+            return Response({'detail': '仅支持 JPG/PNG/GIF/WebP 图片'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if file.size > self.MAX_SIZE:
+            return Response({'detail': '图片大小不能超过 2MB'}, status=status.HTTP_400_BAD_REQUEST)
+
+        ext = Path(file.name).suffix.lower() or '.jpg'
+        if ext not in {'.jpg', '.jpeg', '.png', '.gif', '.webp'}:
+            ext = '.jpg'
+
+        filename = f'avatars/user_{request.user.id}{ext}'
+        # 同名覆盖，保证每个用户只保留最新头像
+        if default_storage.exists(filename):
+            default_storage.delete(filename)
+        saved_path = default_storage.save(filename, file)
+
+        # 返回完整 URL（开发环境使用相对路径 /media/...）
+        avatar_url = request.build_absolute_uri(settings.MEDIA_URL + saved_path)
+        request.user.avatar = avatar_url
+        request.user.save()
+
+        return Response({
+            'detail': '头像上传成功',
+            'avatar': avatar_url,
+            'user': UserSerializer(request.user).data,
+        })
 
 
 class WeiboAuthorizeView(APIView):

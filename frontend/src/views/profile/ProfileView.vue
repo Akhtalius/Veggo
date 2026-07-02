@@ -1,15 +1,22 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Document, ShoppingCart, Star } from '@element-plus/icons-vue'
+import { Document, ShoppingCart, Camera, Loading } from '@element-plus/icons-vue'
 import { useUserStore } from '../../stores/user'
 import { getFavorites, toggleFavorite } from '../../api/modules/favorite'
+import { updateAvatar } from '../../api/modules/user'
 
 const router = useRouter()
 const userStore = useUserStore()
 const favorites = ref([])
 const loading = ref(false)
+const uploading = ref(false)
+const fileInput = ref(null)
+
+const avatarUrl = computed(() => {
+  return userStore.userInfo?.avatar || ''
+})
 
 async function loadFavorites() {
   if (!userStore.isLoggedIn) return
@@ -33,10 +40,43 @@ async function handleRemoveFav(fav) {
   }
 }
 
+function triggerFileInput() {
+  fileInput.value?.click()
+}
+
+async function handleFileChange(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+
+  // 前端简单校验
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+  if (!allowedTypes.includes(file.type)) {
+    ElMessage.warning('仅支持 JPG/PNG/GIF/WebP 图片')
+    return
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    ElMessage.warning('图片大小不能超过 2MB')
+    return
+  }
+
+  uploading.value = true
+  try {
+    const result = await updateAvatar(file)
+    userStore.updateUserAvatar(result.avatar)
+    ElMessage.success(result.detail || '头像上传成功')
+  } catch (e) {
+    // 错误已在拦截器提示
+  } finally {
+    uploading.value = false
+    if (fileInput.value) {
+      fileInput.value.value = ''
+    }
+  }
+}
+
 const quickLinks = [
   { label: '我的订单', icon: Document, to: '/orders' },
   { label: '购物车', icon: ShoppingCart, to: '/cart' },
-  { label: '我的收藏', icon: Star, to: '/profile' },
 ]
 
 onMounted(loadFavorites)
@@ -49,7 +89,22 @@ onMounted(loadFavorites)
     <!-- 用户信息 -->
     <el-card class="user-card" shadow="hover">
       <div class="user-info">
-        <div class="avatar-placeholder">{{ (userStore.userInfo?.nickname || '?').charAt(0) }}</div>
+        <div class="avatar-wrap" @click="triggerFileInput">
+          <img v-if="avatarUrl" :src="avatarUrl" class="avatar-img" alt="头像" />
+          <div v-else class="avatar-placeholder">{{ (userStore.userInfo?.nickname || '?').charAt(0) }}</div>
+          <div class="avatar-mask">
+            <el-icon><Camera /></el-icon>
+            <span>更换头像</span>
+          </div>
+          <el-icon v-if="uploading" class="upload-loading"><Loading /></el-icon>
+        </div>
+        <input
+          ref="fileInput"
+          type="file"
+          accept="image/jpeg,image/png,image/gif,image/webp"
+          class="hidden-input"
+          @change="handleFileChange"
+        />
         <div class="user-text">
           <h3>{{ userStore.userInfo?.nickname || userStore.userInfo?.username }}</h3>
           <p class="info-text">{{ userStore.userInfo?.phone || '未绑定手机号' }}</p>
@@ -117,18 +172,60 @@ onMounted(loadFavorites)
   gap: 18px;
   align-items: center;
 }
-.avatar-placeholder {
-  width: 72px;
-  height: 72px;
+.avatar-wrap {
+  position: relative;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
+  cursor: pointer;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: var(--shadow);
+}
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-placeholder {
+  width: 100%;
+  height: 100%;
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: bold;
-  box-shadow: var(--shadow);
+}
+.avatar-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+  font-size: 12px;
+}
+.avatar-wrap:hover .avatar-mask {
+  opacity: 1;
+}
+.upload-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--primary);
+  font-size: 24px;
+}
+.hidden-input {
+  display: none;
 }
 .user-text h3 {
   margin: 0 0 6px;

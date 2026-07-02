@@ -25,6 +25,15 @@ export function getCurrentUser() {
   return request.get('/users/me/')
 }
 
+// 上传用户头像
+export function updateAvatar(file) {
+  const formData = new FormData()
+  formData.append('avatar', file)
+  return request.post('/users/me/avatar/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
 // 发送短信验证码
 export function sendSmsCode(phone) {
   return request.post('/users/sms/send/', { phone })

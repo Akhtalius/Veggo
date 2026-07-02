@@ -32,5 +32,11 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  return { token, userInfo, isLoggedIn, setToken, clearToken, fetchUserInfo }
+  function updateUserAvatar(avatarUrl) {
+    if (userInfo.value) {
+      userInfo.value = { ...userInfo.value, avatar: avatarUrl }
+    }
+  }
+
+  return { token, userInfo, isLoggedIn, setToken, clearToken, fetchUserInfo, updateUserAvatar }
 })
