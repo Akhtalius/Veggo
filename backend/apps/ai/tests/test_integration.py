@@ -41,12 +41,20 @@ def test_meal_reads_cart_and_returns_plan(auth_client, products):
 
 @pytest.mark.django_db
 def test_meal_add_to_cart(auth_client, products):
-    """一键加购：只添加 need_ingredients。"""
+    """一键加购：只添加 need_ingredients，验证购物车中有匹配的商品。"""
     resp = auth_client.post('/api/ai/add-to-cart/', {
         'ingredients': ['鸡蛋 3个', '番茄 2个', '西兰花'],
     }, format='json')
     assert resp.status_code == 200
     assert resp.json()['added_count'] >= 2
+    assert len(resp.json().get('not_found', [])) <= 1
+
+    # 验证购物车中具体有匹配的商品
+    cart_resp = auth_client.get('/api/cart/')
+    cart_items = {item['product']['name'] for item in cart_resp.json()['items']}
+    expected = {'鸡蛋', '番茄', '西兰花'}
+    matched = cart_items & expected
+    assert len(matched) >= 2, f'购物车匹配商品: {matched}, 期望匹配至少 2 个'
 
 
 @pytest.mark.django_db

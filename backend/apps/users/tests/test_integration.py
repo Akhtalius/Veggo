@@ -1,6 +1,7 @@
-"""用户模块集成测试：注册→登录→me→微博授权 URL 完整链路。"""
+"""用户模块集成测试：注册→登录→me→微博授权 URL + 短信验证码 完整链路。"""
 
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 from rest_framework.test import APIClient
 
@@ -69,3 +70,68 @@ def test_login_with_wrong_user_returns_401(client):
         'username': 'nonexistent', 'password': 'whatever',
     }, format='json')
     assert resp.status_code == 401
+
+
+# ── 短信验证码集成场景 ──
+
+TEST_SMS_PHONE = '13899998888'
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.mark.django_db
+def test_sms_full_flow_register_login_me(client):
+    """集成：发送验证码 → 验证码注册 → 获取 JWT → 访问 /me/。"""
+    # 1. 发送验证码
+    resp = client.post('/api/users/sms/send/', {'phone': TEST_SMS_PHONE}, format='json')
+    assert resp.status_code == 200
+
+    # 2. 验证码注册
+    resp = client.post('/api/users/sms/register/', {
+        'phone': TEST_SMS_PHONE, 'code': '123456', 'password': 'Str0ng!Pass',
+    }, format='json')
+    assert resp.status_code == 201
+    data = resp.json()
+    assert 'access' in data
+    assert data['user']['phone'] == TEST_SMS_PHONE
+    access = data['access']
+
+    # 3. 携带 JWT 访问 /me/（首次登录注册即签发 token）
+    client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+    resp = client.get('/api/users/me/')
+    assert resp.status_code == 200
+    assert resp.json()['phone'] == TEST_SMS_PHONE
+
+    # 4. 清除凭证后拒绝
+    client.credentials()
+    resp = client.get('/api/users/me/')
+    assert resp.status_code == 401
+
+
+@pytest.mark.django_db
+def test_sms_login_then_access_protected(client):
+    """集成：已注册用户 → 发送验证码 → 验证码登录 → 访问受保护接口。"""
+    # 先通过密码模式注册
+    User.objects.create_user(username=TEST_SMS_PHONE, password='Str0ng!Pass', phone=TEST_SMS_PHONE)
+
+    # 1. 发送验证码
+    resp = client.post('/api/users/sms/send/', {'phone': TEST_SMS_PHONE}, format='json')
+    assert resp.status_code == 200
+
+    # 2. 验证码登录
+    resp = client.post('/api/users/sms/login/', {
+        'phone': TEST_SMS_PHONE, 'code': '123456',
+    }, format='json')
+    assert resp.status_code == 200
+    access = resp.json()['access']
+
+    # 3. 携带 token 访问 /me/ 验证身份
+    client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+    resp = client.get('/api/users/me/')
+    assert resp.status_code == 200
+    assert resp.json()['phone'] == TEST_SMS_PHONE
