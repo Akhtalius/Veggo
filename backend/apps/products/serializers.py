@@ -2,7 +2,7 @@
 
 from rest_framework import serializers
 
-from .models import Category, Product
+from .models import Category, Favorite, Product
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -49,3 +49,13 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             'stock', 'sales', 'images', 'description', 'is_active',
             'created_at', 'updated_at',
         )
+
+
+class FavoriteSerializer(serializers.ModelSerializer):
+    """收藏序列化：嵌套商品信息。"""
+
+    product = ProductListSerializer(read_only=True)
+
+    class Meta:
+        model = Favorite
+        fields = ('id', 'product', 'created_at')

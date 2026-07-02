@@ -2,22 +2,33 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getProductDetail } from '../../api/modules/product'
+import { toggleFavorite, checkFavorite } from '../../api/modules/favorite'
 import { useCartStore } from '../../stores/cart'
+import { useUserStore } from '../../stores/user'
+import { StarFilled, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
 const route = useRoute()
 const router = useRouter()
 const cartStore = useCartStore()
+const userStore = useUserStore()
 
 const product = ref(null)
 const loading = ref(false)
 const quantity = ref(1)
 const currentImageIndex = ref(0)
+const favorited = ref(false)
+const favLoading = ref(false)
 
 async function loadProduct() {
   loading.value = true
   try {
     product.value = await getProductDetail(route.params.id)
+    // 检查收藏状态
+    if (userStore.isLoggedIn) {
+      const result = await checkFavorite(route.params.id)
+      favorited.value = result.favorited
+    }
   } catch (e) {
     // 错误已在拦截器提示
   } finally {
@@ -37,6 +48,22 @@ async function handleAddCart() {
 async function handleBuyNow() {
   await handleAddCart()
   router.push('/cart')
+}
+
+async function handleFavorite() {
+  if (!userStore.isLoggedIn) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+  favLoading.value = true
+  try {
+    const result = await toggleFavorite(product.value.id)
+    favorited.value = result.status === 'favorited'
+    ElMessage.success(result.detail)
+  } catch (e) {} finally {
+    favLoading.value = false
+  }
 }
 
 onMounted(loadProduct)
@@ -92,6 +119,11 @@ onMounted(loadProduct)
           <div class="action-buttons">
             <el-button type="primary" size="large" @click="handleAddCart">加入购物车</el-button>
             <el-button type="danger" size="large" @click="handleBuyNow">立即购买</el-button>
+            <el-button :type="favorited ? 'warning' : 'default'" size="large" :loading="favLoading"
+              @click="handleFavorite">
+              <el-icon><component :is="favorited ? StarFilled : Star" /></el-icon>
+              {{ favorited ? '已收藏' : '收藏' }}
+            </el-button>
           </div>
         </div>
       </div>

@@ -4,6 +4,9 @@ from django.urls import path
 
 from .views import (
     CategoryListView,
+    FavoriteCheckView,
+    FavoriteListView,
+    FavoriteToggleView,
     ProductDetailView,
     ProductListView,
 )
@@ -14,4 +17,8 @@ urlpatterns = [
     path('categories/', CategoryListView.as_view(), name='category-list'),
     path('products/', ProductListView.as_view(), name='product-list'),
     path('products/<int:pk>/', ProductDetailView.as_view(), name='product-detail'),
+    # 收藏
+    path('favorites/', FavoriteListView.as_view(), name='favorite-list'),
+    path('favorites/toggle/', FavoriteToggleView.as_view(), name='favorite-toggle'),
+    path('favorites/check/', FavoriteCheckView.as_view(), name='favorite-check'),
 ]

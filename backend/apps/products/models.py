@@ -1,3 +1,6 @@
+"""商品模块模型。"""
+
+from django.conf import settings
 from django.db import models
 
 
@@ -44,3 +47,25 @@ class Product(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class Favorite(models.Model):
+    """商品收藏：用户与商品的多对多中间表。"""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='favorites', verbose_name='用户',
+    )
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name='favorites', verbose_name='商品',
+    )
+    created_at = models.DateTimeField('收藏时间', auto_now_add=True)
+
+    class Meta:
+        verbose_name = '收藏'
+        verbose_name_plural = '收藏'
+        unique_together = [('user', 'product')]
+        ordering = ['-created_at']
+
+    def __str__(self) -> str:
+        return f'{self.user} 收藏了 {self.product}'

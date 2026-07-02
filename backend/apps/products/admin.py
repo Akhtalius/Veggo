@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.core.files.storage import default_storage
 
-from .models import Category, Product
+from .models import Category, Favorite, Product
 
 
 class ProductInline(admin.TabularInline):
@@ -109,3 +109,9 @@ class ProductAdmin(admin.ModelAdmin):
 
         obj.images = url_list
         super().save_model(request, obj, form, change)
+
+
+@admin.register(Favorite)
+class FavoriteAdmin(admin.ModelAdmin):
+    list_display = ('id', 'user', 'product', 'created_at')
+    search_fields = ('user__username', 'product__name')

@@ -1,11 +1,14 @@
-"""商品模块视图：分类列表 + 商品列表(分页/筛选/搜索) + 详情。"""
+"""商品模块视图：分类列表 + 商品列表(分页/筛选/搜索) + 详情 + 收藏。"""
 
-from rest_framework import generics, filters, permissions
+from rest_framework import generics, filters, permissions, status
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from .models import Category, Product
+from .models import Category, Favorite, Product
 from .serializers import (
     CategorySerializer,
+    FavoriteSerializer,
     ProductDetailSerializer,
     ProductListSerializer,
 )
@@ -51,3 +54,57 @@ class ProductDetailView(generics.RetrieveAPIView):
     queryset = Product.objects.filter(is_active=True)
     serializer_class = ProductDetailSerializer
     permission_classes = [permissions.AllowAny]
+
+
+class FavoriteListView(generics.ListAPIView):
+    """收藏列表：GET /api/favorites/"""
+
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = FavoriteSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return Favorite.objects.filter(user=self.request.user).select_related('product__category')
+
+
+class FavoriteToggleView(APIView):
+    """收藏切换：POST /api/favorites/toggle/
+
+    请求体：{"product_id": 1}
+    已收藏则取消（返回取消状态），未收藏则添加（返回收藏状态）。
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        product_id = request.data.get('product_id')
+        if not product_id:
+            return Response({'detail': '缺少 product_id'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            product = Product.objects.get(id=product_id, is_active=True)
+        except Product.DoesNotExist:
+            return Response({'detail': '商品不存在或已下架'}, status=status.HTTP_400_BAD_REQUEST)
+
+        fav, created = Favorite.objects.get_or_create(user=request.user, product=product)
+        if created:
+            return Response({'status': 'favorited', 'detail': '已收藏'}, status=status.HTTP_201_CREATED)
+        else:
+            fav.delete()
+            return Response({'status': 'unfavorited', 'detail': '已取消收藏'}, status=status.HTTP_200_OK)
+
+
+class FavoriteCheckView(APIView):
+    """收藏状态检查：GET /api/favorites/check/?product_id=1
+
+    返回 {favorited: true/false}
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        product_id = request.query_params.get('product_id')
+        if not product_id:
+            return Response({'favorited': False})
+        fav = Favorite.objects.filter(user=request.user, product_id=product_id).exists()
+        return Response({'favorited': fav})
