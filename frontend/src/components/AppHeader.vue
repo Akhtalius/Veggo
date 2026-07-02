@@ -41,7 +41,13 @@ const cartCount = computed(() => cartStore.totalCount || 0)
         <template v-if="userStore.isLoggedIn">
           <el-dropdown trigger="click">
             <span class="user-name">
-              <span class="avatar-mini">{{ (userStore.userInfo?.nickname || userStore.userInfo?.username || '我').charAt(0) }}</span>
+              <img
+                v-if="userStore.userInfo?.avatar"
+                :src="userStore.userInfo.avatar"
+                class="avatar-mini"
+                alt=""
+              />
+              <span v-else class="avatar-mini">{{ (userStore.userInfo?.nickname || userStore.userInfo?.username || '我').charAt(0) }}</span>
               {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '我的' }}
               <el-icon><ArrowDown /></el-icon>
             </span>
@@ -152,6 +158,7 @@ const cartCount = computed(() => cartStore.totalCount || 0)
   width: 26px;
   height: 26px;
   border-radius: 50%;
+  object-fit: cover;
   background: var(--primary-light);
   color: var(--primary-dark);
   display: flex;

@@ -34,6 +34,10 @@ function applyQuickTag(label) {
   form.value.user_input = form.value.user_input ? `${form.value.user_input}，${label}` : label
 }
 
+function clearUserInput() {
+  form.value.user_input = ''
+}
+
 async function handleGenerate() {
   loading.value = true
   error.value = ''
@@ -146,6 +150,11 @@ const difficultyStars = (difficulty) => {
             v-for="tag in quickTags" :key="tag.label"
             effect="plain" class="quick-tag" @click="applyQuickTag(tag.label)"
           >{{ tag.icon }} {{ tag.label }}</el-tag>
+          <el-button
+            v-if="form.user_input"
+            size="small" type="danger" plain class="clear-tags-btn"
+            @click="clearUserInput"
+          >一键清除</el-button>
         </div>
 
         <el-button
@@ -356,6 +365,9 @@ const difficultyStars = (difficulty) => {
   color: var(--primary);
   border-color: var(--primary);
   background: var(--primary-light);
+}
+.clear-tags-btn {
+  margin-left: 4px;
 }
 
 .generate-btn {
