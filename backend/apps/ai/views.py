@@ -12,8 +12,20 @@ from .llm_service import generate_recipe
 from .serializers import AddToCartRequestSerializer, RecipeRequestSerializer
 
 
+def _get_cart_items(user):
+    """获取用户购物车中的食材列表（含数量），格式：['苹果 x2', '鸡蛋 x3']。"""
+    if not user or not user.is_authenticated:
+        return []
+    cart_items = Cart.objects.filter(user=user).select_related('product')
+    return [f'{item.product.name} x{item.quantity}' for item in cart_items]
+
+
 class RecipeGenerateView(APIView):
-    """AI 菜谱生成：POST /api/ai/recipe/"""
+    """AI 菜谱生成：POST /api/ai/recipe/
+
+    自动读取已登录用户的购物车食材，结合用户需求生成菜谱。
+    返回含 have_ingredients（已有）和 need_ingredients（需购买）的菜谱。
+    """
 
     permission_classes = [AllowAny]
 
@@ -22,9 +34,13 @@ class RecipeGenerateView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        # 自动读取购物车食材
+        cart_items = _get_cart_items(request.user)
+
         recipe = generate_recipe(
-            ingredients=data.get('ingredients', ''),
+            cart_items=cart_items,
             user_input=data.get('user_input', ''),
+            extra_ingredients=data.get('ingredients', ''),
         )
         return Response(recipe, status=status.HTTP_200_OK)
 
@@ -43,28 +59,23 @@ class AddToCartView(APIView):
         serializer.is_valid(raise_exception=True)
         ingredients = serializer.validated_data['ingredients']
 
-        matched_products = []
-        # 提取食材关键词（去掉数量和单位）
         keywords = []
         for item in ingredients:
-            # "番茄 2个" → "番茄"
-            # "鸡蛋 3个" → "鸡蛋"
             word = item.strip().split()[0] if item.strip() else ''
             if word:
                 keywords.append(word)
 
         cart_item_ids = []
         for kw in keywords:
-            # 搜商品名包含关键词
             product = Product.objects.filter(
                 name__icontains=kw, is_active=True,
             ).first()
             if product:
-                cart_item, _ = Cart.objects.get_or_create(
+                cart_item, created = Cart.objects.get_or_create(
                     user=request.user, product=product,
                     defaults={'quantity': 1},
                 )
-                if not _.created:
+                if not created:
                     cart_item.quantity += 1
                     cart_item.save()
                 cart_item_ids.append(cart_item.id)
