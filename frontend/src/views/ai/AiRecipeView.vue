@@ -1,20 +1,23 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
-import { MagicStick, ShoppingCart, RefreshRight, Timer, Food, Opportunity } from '@element-plus/icons-vue'
-import { generateRecipe, addRecipeToCart } from '../../api/modules/ai'
+import { MagicStick, ShoppingCart, RefreshRight, Timer, Food, Opportunity, Clock, Delete } from '@element-plus/icons-vue'
+import { addRecipeToCart } from '../../api/modules/ai'
 import { useUserStore } from '../../stores/user'
 import { useCartStore } from '../../stores/cart'
+import { useAiRecipeStore } from '../../stores/aiRecipe'
 
 const router = useRouter()
 const userStore = useUserStore()
 const cartStore = useCartStore()
+const aiStore = useAiRecipeStore()
+const { currentMeal: meal, mealHistory, hasMeal } = storeToRefs(aiStore)
 
 const form = ref({ ingredients: '', user_input: '' })
 const loading = ref(false)
 const addingToCart = ref(false)
-const meal = ref(null)
 const error = ref('')
 
 const quickTags = [
@@ -41,12 +44,8 @@ function clearUserInput() {
 async function handleGenerate() {
   loading.value = true
   error.value = ''
-  meal.value = null
   try {
-    meal.value = await generateRecipe({
-      ingredients: form.value.ingredients,
-      user_input: form.value.user_input,
-    })
+    await aiStore.generateMeal(form.value.ingredients, form.value.user_input)
   } catch (e) {
     error.value = '生成失败，请重试'
   } finally {
@@ -84,12 +83,12 @@ async function handleAddToCart() {
   }
 }
 
-const allDishes = () => {
+const allDishes = computed(() => {
   if (!meal.value) return []
   const list = [...(meal.value.dishes || [])]
   if (meal.value.soup) list.push({ ...meal.value.soup, type: '汤' })
   return list
-}
+})
 
 const difficultyStars = (difficulty) => {
   const map = { 简单: 1, 适中: 2, 困难: 3 }
@@ -167,6 +166,29 @@ const difficultyStars = (difficulty) => {
       </el-form>
     </el-card>
 
+    <!-- 历史记录 -->
+    <div v-if="mealHistory.length > 0 && !loading" class="history-section">
+      <div class="history-header">
+        <h4><el-icon><Clock /></el-icon>历史记录</h4>
+        <el-button text size="small" type="danger" @click="aiStore.clearHistory()">
+          <el-icon><Delete /></el-icon>清空
+        </el-button>
+      </div>
+      <div class="history-list">
+        <div
+          v-for="(item, idx) in mealHistory"
+          :key="idx"
+          class="history-item"
+          :class="{ active: meal && meal.meal_name === item.meal_name }"
+          @click="aiStore.restoreMeal(item)"
+        >
+          <span class="hist-name">{{ item.meal_name }}</span>
+          <span class="hist-meta">{{ item.dishCount }}道菜 · {{ item.total_time }}</span>
+          <span class="hist-date">{{ new Date(item.createdAt).toLocaleDateString() }}</span>
+        </div>
+      </div>
+    </div>
+
     <!-- 错误提示 -->
     <el-alert v-if="error" :title="error" type="error" show-icon class="err-alert" closable @close="error = ''">
       <template #default>
@@ -194,7 +216,7 @@ const difficultyStars = (difficulty) => {
         </div>
         <div class="meal-meta">
           <div class="meta-item"><el-icon><Timer /></el-icon>{{ meal.total_time || '约45分钟' }}</div>
-          <div class="meta-item"><el-icon><Food /></el-icon>{{ allDishes().length }} 道菜</div>
+          <div class="meta-item"><el-icon><Food /></el-icon>{{ allDishes.length }} 道菜</div>
           <div class="meta-item">难度 {{ meal.difficulty || '适中' }}</div>
         </div>
       </el-card>
@@ -223,7 +245,7 @@ const difficultyStars = (difficulty) => {
 
       <!-- 菜品卡片 -->
       <div class="dish-grid">
-        <el-card v-for="(dish, idx) in allDishes()" :key="idx" class="dish-card" shadow="hover">
+        <el-card v-for="(dish, idx) in allDishes" :key="idx" class="dish-card" shadow="hover">
           <template #header>
             <div class="dish-header">
               <span class="dish-idx">{{ idx + 1 }}</span>
@@ -368,6 +390,62 @@ const difficultyStars = (difficulty) => {
 }
 .clear-tags-btn {
   margin-left: 4px;
+}
+
+/* ── 历史记录 ── */
+.history-section {
+  margin-bottom: 24px;
+}
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.history-header h4 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s;
+  background: var(--card);
+}
+.history-item:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.history-item.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+.hist-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.hist-meta {
+  color: var(--text-secondary);
+}
+.hist-date {
+  color: #bbb;
+  font-size: 12px;
 }
 
 .generate-btn {
