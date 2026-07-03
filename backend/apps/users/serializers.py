@@ -87,3 +87,10 @@ class SmsLoginSerializer(serializers.Serializer):
 
     phone = serializers.RegexField(r'^1[3-9]\d{9}$', required=True)
     code = serializers.CharField(min_length=4, max_length=8, write_only=True, required=True)
+
+
+class PhoneBindSerializer(serializers.Serializer):
+    """绑定手机号序列化：手机号 + 验证码。"""
+
+    phone = serializers.RegexField(r'^1[3-9]\d{9}$', required=True)
+    code = serializers.CharField(min_length=4, max_length=8, write_only=True, required=True)

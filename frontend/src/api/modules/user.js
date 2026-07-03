@@ -48,3 +48,8 @@ export function smsRegister(data) {
 export function smsLogin(data) {
   return request.post('/users/sms/login/', data)
 }
+
+// 绑定手机号
+export function bindPhone(data) {
+  return request.post('/users/me/bind-phone/', data)
+}

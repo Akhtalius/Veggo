@@ -5,7 +5,7 @@ import { ElMessage } from 'element-plus'
 import { Document, ShoppingCart, Camera, Loading } from '@element-plus/icons-vue'
 import { useUserStore } from '../../stores/user'
 import { getFavorites, toggleFavorite } from '../../api/modules/favorite'
-import { updateAvatar } from '../../api/modules/user'
+import { updateAvatar, sendSmsCode, bindPhone } from '../../api/modules/user'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -13,6 +13,13 @@ const favorites = ref([])
 const loading = ref(false)
 const uploading = ref(false)
 const fileInput = ref(null)
+
+const showBindDialog = ref(false)
+const bindPhoneNo = ref('')
+const bindCode = ref('')
+const smsSending = ref(false)
+const smsCountdown = ref(0)
+const bindSubmitting = ref(false)
 
 const avatarUrl = computed(() => {
   return userStore.userInfo?.avatar || ''
@@ -79,6 +86,57 @@ const quickLinks = [
   { label: '购物车', icon: ShoppingCart, to: '/cart' },
 ]
 
+async function handleSendSms() {
+  if (!/^1[3-9]\d{9}$/.test(bindPhoneNo.value)) {
+    ElMessage.warning('请输入正确的手机号')
+    return
+  }
+  smsSending.value = true
+  try {
+    await sendSmsCode(bindPhoneNo.value)
+    ElMessage.success('验证码已发送')
+    smsCountdown.value = 60
+    const timer = setInterval(() => {
+      smsCountdown.value--
+      if (smsCountdown.value <= 0) {
+        clearInterval(timer)
+      }
+    }, 1000)
+  } catch (e) {
+    // 错误已在拦截器提示
+  } finally {
+    smsSending.value = false
+  }
+}
+
+async function handleBindPhone() {
+  if (!bindCode.value) {
+    ElMessage.warning('请输入验证码')
+    return
+  }
+  bindSubmitting.value = true
+  try {
+    await bindPhone({ phone: bindPhoneNo.value, code: bindCode.value })
+    ElMessage.success('手机号绑定成功')
+    showBindDialog.value = false
+    bindPhoneNo.value = ''
+    bindCode.value = ''
+    smsCountdown.value = 0
+    await userStore.fetchUserInfo()
+  } catch (e) {
+    // 错误已在拦截器提示
+  } finally {
+    bindSubmitting.value = false
+  }
+}
+
+function openBindDialog() {
+  bindPhoneNo.value = ''
+  bindCode.value = ''
+  smsCountdown.value = 0
+  showBindDialog.value = true
+}
+
 onMounted(loadFavorites)
 </script>
 
@@ -107,7 +165,14 @@ onMounted(loadFavorites)
         />
         <div class="user-text">
           <h3>{{ userStore.userInfo?.nickname || userStore.userInfo?.username }}</h3>
-          <p class="info-text">{{ userStore.userInfo?.phone || '未绑定手机号' }}</p>
+          <p class="info-text">
+            {{ userStore.userInfo?.phone || '未绑定手机号' }}
+            <el-button
+              v-if="!userStore.userInfo?.phone"
+              link type="primary" size="small"
+              @click="openBindDialog"
+            >绑定</el-button>
+          </p>
         </div>
       </div>
     </el-card>
@@ -153,6 +218,28 @@ onMounted(loadFavorites)
         </div>
       </div>
     </el-card>
+
+    <!-- 绑定手机号弹窗 -->
+    <el-dialog v-model="showBindDialog" title="绑定手机号" width="380px" :close-on-click-modal="false">
+      <el-form label-position="top">
+        <el-form-item label="手机号">
+          <el-input v-model="bindPhoneNo" placeholder="请输入手机号" maxlength="11" />
+        </el-form-item>
+        <el-form-item label="验证码">
+          <div class="sms-row">
+            <el-input v-model="bindCode" placeholder="输入验证码" maxlength="6" />
+            <el-button
+              type="primary" :loading="smsSending" :disabled="smsCountdown > 0"
+              @click="handleSendSms"
+            >{{ smsCountdown > 0 ? `${smsCountdown}s` : '发送验证码' }}</el-button>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showBindDialog = false">取消</el-button>
+        <el-button type="primary" :loading="bindSubmitting" @click="handleBindPhone">确认绑定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -325,6 +412,16 @@ onMounted(loadFavorites)
   font-size: 16px;
 }
 .fav-actions {
+  flex-shrink: 0;
+}
+.sms-row {
+  display: flex;
+  gap: 10px;
+}
+.sms-row .el-input {
+  flex: 1;
+}
+.sms-row .el-button {
   flex-shrink: 0;
 }
 </style>

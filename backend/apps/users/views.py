@@ -22,6 +22,7 @@ from .serializers import (
     SmsLoginSerializer,
     SmsRegisterSerializer,
     SmsSendSerializer,
+    PhoneBindSerializer,
     UserSerializer,
 )
 
@@ -301,3 +302,28 @@ class SmsLoginView(APIView):
         if not user.is_active:
             return Response({'detail': '账号已被禁用'}, status=status.HTTP_403_FORBIDDEN)
         return Response(_generate_token(user))
+
+
+class PhoneBindView(APIView):
+    """绑定手机号：POST /api/users/me/bind-phone/
+
+    请求体：{"phone": "...", "code": "..."}
+    要求已登录，验证码正确，手机号未被其他账号占用。
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = PhoneBindSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        if not verify_code(data['phone'], data['code']):
+            return Response({'detail': '验证码错误或已过期'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if User.objects.filter(phone=data['phone']).exclude(id=request.user.id).exists():
+            return Response({'detail': '该手机号已被其他账号绑定'}, status=status.HTTP_400_BAD_REQUEST)
+
+        request.user.phone = data['phone']
+        request.user.save(update_fields=['phone'])
+        return Response({'detail': '手机号绑定成功', 'phone': data['phone']})
