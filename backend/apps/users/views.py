@@ -141,7 +141,6 @@ class WeiboAuthorizeView(APIView):
             'client_id': cfg['APP_KEY'],
             'redirect_uri': cfg['REDIRECT_URI'],
             'response_type': 'code',
-            'scope': 'all',
         }
         authorize_url = f"{cfg['AUTHORIZE_URL']}?{urllib.parse.urlencode(params)}"
         return Response({'authorize_url': authorize_url})
