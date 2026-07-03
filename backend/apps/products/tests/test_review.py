@@ -108,3 +108,34 @@ def test_list_reviews_empty(auth_client, product):
     resp = client.get(f'/api/products/{product.id}/reviews/')
     assert resp.status_code == 200
     assert resp.json() == []
+
+
+@pytest.mark.django_db
+def test_delete_own_review(auth_client, product):
+    """删除自己的评价成功。"""
+    client, user = auth_client
+    Review.objects.create(user=user, product=product, rating=4, content='不错')
+
+    resp = client.delete(f'/api/products/{product.id}/reviews/')
+    assert resp.status_code == 200
+    assert Review.objects.filter(user=user, product=product).count() == 0
+
+
+@pytest.mark.django_db
+def test_delete_others_review_rejected(auth_client, product):
+    """不能删除他人的评价。"""
+    client, _ = auth_client
+    other = User.objects.create_user(username='other', password='p')
+    Review.objects.create(user=other, product=product, rating=3, content='还行')
+
+    resp = client.delete(f'/api/products/{product.id}/reviews/')
+    assert resp.status_code == 404
+    assert Review.objects.filter(user=other, product=product).count() == 1
+
+
+@pytest.mark.django_db
+def test_delete_review_requires_auth(product):
+    """未登录删除评价返回 401。"""
+    client = APIClient()
+    resp = client.delete(f'/api/products/{product.id}/reviews/')
+    assert resp.status_code == 401

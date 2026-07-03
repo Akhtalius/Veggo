@@ -112,10 +112,11 @@ class FavoriteCheckView(APIView):
 
 
 class ReviewListCreateView(APIView):
-    """评价列表与创建：GET/POST /api/products/<pk>/reviews/
+    """评价列表与创建/删除：GET/POST/DELETE /api/products/<pk>/reviews/
 
     GET：公开接口，返回该商品所有评价（按时间倒序）
     POST：需登录，同一用户同一商品仅可评价一次
+    DELETE：需登录，仅本人可删除自己的评价
     """
 
     permission_classes = [permissions.AllowAny]
@@ -148,3 +149,15 @@ class ReviewListCreateView(APIView):
 
         serializer.save(user=request.user, product=product)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def delete(self, request, pk):
+        if not request.user.is_authenticated:
+            return Response({'detail': '请先登录'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            review = Review.objects.get(product_id=pk, user=request.user)
+        except Review.DoesNotExist:
+            return Response({'detail': '未找到评价'}, status=status.HTTP_404_NOT_FOUND)
+
+        review.delete()
+        return Response({'detail': '评价已删除'}, status=status.HTTP_200_OK)

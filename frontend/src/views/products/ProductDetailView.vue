@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getProductDetail } from '../../api/modules/product'
 import { toggleFavorite, checkFavorite } from '../../api/modules/favorite'
-import { getReviews, createReview } from '../../api/modules/review'
+import { getReviews, createReview, deleteReview } from '../../api/modules/review'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 import { StarFilled, Star } from '@element-plus/icons-vue'
@@ -77,6 +77,16 @@ async function handleSubmitReview() {
     // 错误已在拦截器提示
   } finally {
     reviewSubmitting.value = false
+  }
+}
+
+async function handleDeleteReview() {
+  try {
+    await deleteReview(route.params.id)
+    ElMessage.success('评价已删除')
+    await loadReviews()
+  } catch (e) {
+    // 错误已在拦截器提示
   }
 }
 
@@ -250,12 +260,18 @@ onMounted(loadProduct)
                 <span class="review-username">{{ review.username || '匿名用户' }}</span>
               </div>
               <div class="review-stars">
-                <span v-for="n in 5" :key="n" :class="{ active: n <= review.rating }">★</span>
-                <span v-for="n in 5 - review.rating" :key="'e' + n">☆</span>
+                <span v-for="n in 5" :key="n" :class="{ active: n <= review.rating }">{{ n <= review.rating ? '★' : '☆' }}</span>
               </div>
             </div>
             <div class="review-content">{{ review.content }}</div>
-            <div class="review-time">{{ new Date(review.created_at).toLocaleDateString() }}</div>
+            <div class="review-time">
+              {{ new Date(review.created_at).toLocaleDateString() }}
+              <el-button
+                v-if="userStore.isLoggedIn && review.user === userStore.userInfo?.id"
+                link type="danger" size="small"
+                @click="handleDeleteReview"
+              >删除</el-button>
+            </div>
           </div>
         </div>
       </div>
@@ -547,5 +563,8 @@ onMounted(loadProduct)
 .review-time {
   color: var(--text-secondary);
   font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 </style>
