@@ -179,10 +179,14 @@ class WeiboCallbackView(APIView):
                             status=status.HTTP_400_BAD_REQUEST)
 
         # 第二步：获取用户信息
-        user_resp = requests.get(cfg['USER_INFO_URL'], params={
+        uid = token_data.get('uid')
+        params = {
             'access_token': access_token,
-            'uid': token_data.get('uid'),
-        }, timeout=10)
+        }
+        if uid:
+            params['uid'] = uid
+
+        user_resp = requests.get(cfg['USER_INFO_URL'], params=params, timeout=10)
         if user_resp.status_code != 200:
             return Response({'detail': '获取微博用户信息失败'},
                             status=status.HTTP_400_BAD_REQUEST)
