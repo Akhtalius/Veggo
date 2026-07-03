@@ -4,7 +4,7 @@ import { ElMessage } from 'element-plus'
 // 后端 API 基础地址，通过 Vite 环境变量注入
 const request = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '/api',
-  timeout: 15000,
+  timeout: 60000,
 })
 
 // 请求拦截：自动携带 JWT

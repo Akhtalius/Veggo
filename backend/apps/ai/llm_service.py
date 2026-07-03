@@ -152,7 +152,7 @@ def _call_llm(system_prompt: str, user_prompt: str) -> str | None:
                 "Authorization": f"Bearer {cfg['API_KEY']}",
                 "Content-Type": "application/json",
             },
-            timeout=60,
+            timeout=90,
         )
         if resp.status_code != 200:
             logger.warning(f'LLM API 返回 {resp.status_code}: {resp.text[:200]}')
