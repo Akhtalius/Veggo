@@ -159,7 +159,10 @@ async function handleWeiboLogin() {
       </el-tabs>
 
       <el-divider>或</el-divider>
-      <el-button class="weibo-btn" @click="handleWeiboLogin">微博登录</el-button>
+      <el-button class="weibo-btn" @click="handleWeiboLogin">
+        <img src="/weibo-icon.png" class="weibo-icon" alt="" />
+        微博登录
+      </el-button>
       <p class="auth-footer">
         已有账号？<router-link to="/login">去登录</router-link>
       </p>
@@ -196,11 +199,20 @@ async function handleWeiboLogin() {
 }
 .weibo-btn {
   width: 100%;
-  color: #e6162d;
+  background: #e6162d;
   border-color: #e6162d;
+  color: #fff;
 }
 .weibo-btn:hover {
-  background: #fff5f5;
+  background: #c91327;
+  border-color: #c91327;
+  color: #fff;
+}
+.weibo-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  vertical-align: middle;
 }
 .auth-footer {
   text-align: center;
