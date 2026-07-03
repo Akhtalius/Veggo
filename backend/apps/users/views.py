@@ -178,11 +178,17 @@ class WeiboCallbackView(APIView):
             return Response({'detail': '微博授权失败：未返回 access_token'},
                             status=status.HTTP_400_BAD_REQUEST)
 
-        # 第二步：获取用户信息
+        # 第二步：获取 uid（token 响应不一定含 uid，需单独查询）
         uid = token_data.get('uid')
-        params = {
-            'access_token': access_token,
-        }
+        if not uid:
+            uid_resp = requests.get(cfg['GET_UID_URL'], params={
+                'access_token': access_token,
+            }, timeout=10)
+            if uid_resp.status_code == 200:
+                uid = uid_resp.json().get('uid')
+
+        # 第三步：获取用户信息
+        params = {'access_token': access_token}
         if uid:
             params['uid'] = uid
 
@@ -191,7 +197,7 @@ class WeiboCallbackView(APIView):
             return Response({'detail': '获取微博用户信息失败'},
                             status=status.HTTP_400_BAD_REQUEST)
         wb_user = user_resp.json()
-        weibo_uid = wb_user.get('id') or token_data.get('uid')
+        weibo_uid = wb_user.get('id') or uid or token_data.get('uid')
         nickname = wb_user.get('screen_name') or wb_user.get('name') or ''
         avatar = (
             wb_user.get('avatar_hd')
@@ -200,7 +206,7 @@ class WeiboCallbackView(APIView):
             or ''
         )
 
-        # 第三步：创建或绑定本地账号
+        # 第四步：创建或绑定本地账号
         user = User.objects.filter(weibo_uid=str(weibo_uid)).first()
         if user is None:
             # 微博用户首次登录，自动创建本地账号（用户名用 wb_<uid>）

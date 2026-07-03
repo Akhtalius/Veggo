@@ -144,6 +144,7 @@ WEIBO_CONFIG = {
     'AUTHORIZE_URL': 'https://api.weibo.com/oauth2/authorize',
     'TOKEN_URL': 'https://api.weibo.com/oauth2/access_token',
     'USER_INFO_URL': 'https://api.weibo.com/2/users/show.json',
+    'GET_UID_URL': 'https://api.weibo.com/2/account/get_uid.json',
 }
 
 # 支付宝沙箱——实际值由 .env 注入
