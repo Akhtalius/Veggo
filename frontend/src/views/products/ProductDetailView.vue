@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getProductDetail } from '../../api/modules/product'
 import { toggleFavorite, checkFavorite } from '../../api/modules/favorite'
+import { getReviews, createReview } from '../../api/modules/review'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 import { StarFilled, Star } from '@element-plus/icons-vue'
@@ -20,6 +21,11 @@ const currentImageIndex = ref(0)
 const favorited = ref(false)
 const favLoading = ref(false)
 
+const reviews = ref([])
+const reviewLoading = ref(false)
+const reviewForm = ref({ rating: 5, content: '' })
+const reviewSubmitting = ref(false)
+
 async function loadProduct() {
   loading.value = true
   try {
@@ -28,10 +34,49 @@ async function loadProduct() {
       const result = await checkFavorite(route.params.id)
       favorited.value = result.favorited
     }
+    await loadReviews()
   } catch (e) {
     // 错误已在拦截器提示
   } finally {
     loading.value = false
+  }
+}
+
+async function loadReviews() {
+  reviewLoading.value = true
+  try {
+    reviews.value = await getReviews(route.params.id)
+  } catch (e) {
+    reviews.value = []
+  } finally {
+    reviewLoading.value = false
+  }
+}
+
+async function handleSubmitReview() {
+  if (!userStore.isLoggedIn) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+  if (!reviewForm.value.content.trim()) {
+    ElMessage.warning('请输入评价内容')
+    return
+  }
+  reviewSubmitting.value = true
+  try {
+    await createReview(route.params.id, {
+      rating: reviewForm.value.rating,
+      content: reviewForm.value.content,
+    })
+    ElMessage.success('评价发表成功')
+    reviewForm.value.content = ''
+    reviewForm.value.rating = 5
+    await loadReviews()
+  } catch (e) {
+    // 错误已在拦截器提示
+  } finally {
+    reviewSubmitting.value = false
   }
 }
 
@@ -146,6 +191,72 @@ onMounted(loadProduct)
         <h3>商品描述</h3>
         <div class="description-content">
           {{ product.description || '暂无描述' }}
+        </div>
+      </div>
+
+      <!-- 商品评价 -->
+      <div class="review-section">
+        <h3>商品评价 <span class="review-count">({{ reviews.length }})</span></h3>
+
+        <!-- 发表评价 -->
+        <div v-if="userStore.isLoggedIn" class="review-form-card">
+          <div class="review-form-header">
+            <span class="reviewer-name">{{ userStore.userInfo?.nickname || userStore.userInfo?.username }}</span>
+            <span class="rating-label">评分</span>
+            <div class="star-selector">
+              <span
+                v-for="n in 5" :key="n"
+                class="star-btn"
+                :class="{ active: n <= reviewForm.rating }"
+                @click="reviewForm.rating = n"
+              >{{ n <= reviewForm.rating ? '★' : '☆' }}</span>
+            </div>
+          </div>
+          <el-input
+            v-model="reviewForm.content"
+            type="textarea"
+            :rows="3"
+            placeholder="写下你的评价..."
+            maxlength="500"
+            show-word-limit
+          />
+          <div class="review-form-footer">
+            <el-button
+              type="primary"
+              size="small"
+              :loading="reviewSubmitting"
+              @click="handleSubmitReview"
+            >发表评价</el-button>
+          </div>
+        </div>
+
+        <!-- 评价列表 -->
+        <div v-loading="reviewLoading" class="review-list">
+          <div v-if="reviews.length === 0 && !reviewLoading" class="review-empty">
+            暂无评价，成为第一个评价的人吧
+          </div>
+          <div v-for="review in reviews" :key="review.id" class="review-card">
+            <div class="review-card-top">
+              <div class="review-user">
+                <img
+                  v-if="review.avatar"
+                  :src="review.avatar"
+                  class="review-avatar"
+                  alt=""
+                />
+                <span v-else class="review-avatar review-avatar-text">
+                  {{ review.username?.charAt(0) || '匿' }}
+                </span>
+                <span class="review-username">{{ review.username || '匿名用户' }}</span>
+              </div>
+              <div class="review-stars">
+                <span v-for="n in 5" :key="n" :class="{ active: n <= review.rating }">★</span>
+                <span v-for="n in 5 - review.rating" :key="'e' + n">☆</span>
+              </div>
+            </div>
+            <div class="review-content">{{ review.content }}</div>
+            <div class="review-time">{{ new Date(review.created_at).toLocaleDateString() }}</div>
+          </div>
         </div>
       </div>
     </template>
@@ -309,5 +420,132 @@ onMounted(loadProduct)
     height: auto;
     aspect-ratio: 1 / 1;
   }
+}
+
+/* ── 评价区域 ── */
+.review-section {
+  margin-top: 24px;
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow);
+}
+.review-section h3 {
+  margin: 0 0 20px;
+  font-size: 18px;
+  color: var(--text);
+}
+.review-count {
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: normal;
+}
+.review-form-card {
+  background: #f9fafb;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 24px;
+}
+.review-form-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.reviewer-name {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+}
+.rating-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.star-selector {
+  display: flex;
+  gap: 2px;
+}
+.star-btn {
+  font-size: 22px;
+  color: #ccc;
+  cursor: pointer;
+  transition: color 0.15s;
+  user-select: none;
+}
+.star-btn.active {
+  color: #f7ba2a;
+}
+.star-btn:hover {
+  color: #f7ba2a;
+}
+.review-form-footer {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+.review-list {
+  min-height: 60px;
+}
+.review-empty {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+  padding: 24px 0;
+}
+.review-card {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+}
+.review-card:last-child {
+  border-bottom: none;
+}
+.review-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.review-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.review-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.review-avatar-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 14px;
+  font-weight: bold;
+}
+.review-username {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+}
+.review-stars {
+  font-size: 15px;
+  color: #ccc;
+  letter-spacing: -1px;
+}
+.review-stars .active {
+  color: #f7ba2a;
+}
+.review-content {
+  color: var(--text);
+  line-height: 1.7;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.review-time {
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 </style>

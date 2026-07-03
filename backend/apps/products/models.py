@@ -69,3 +69,28 @@ class Favorite(models.Model):
 
     def __str__(self) -> str:
         return f'{self.user} 收藏了 {self.product}'
+
+
+class Review(models.Model):
+    """商品评价：用户评价商品，含星级评分与文字内容。"""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='reviews', verbose_name='用户',
+    )
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name='reviews', verbose_name='商品',
+    )
+    rating = models.IntegerField('评分', choices=[(i, str(i)) for i in range(1, 6)])
+    content = models.TextField('评价内容')
+    created_at = models.DateTimeField('评价时间', auto_now_add=True)
+    updated_at = models.DateTimeField('修改时间', auto_now=True)
+
+    class Meta:
+        verbose_name = '评价'
+        verbose_name_plural = '评价'
+        unique_together = [('user', 'product')]
+        ordering = ['-created_at']
+
+    def __str__(self) -> str:
+        return f'{self.user} 评价 {self.product}：{self.rating}星'

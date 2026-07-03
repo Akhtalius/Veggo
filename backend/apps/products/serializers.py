@@ -2,7 +2,7 @@
 
 from rest_framework import serializers
 
-from .models import Category, Favorite, Product
+from .models import Category, Favorite, Product, Review
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -59,3 +59,15 @@ class FavoriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Favorite
         fields = ('id', 'product', 'created_at')
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    """评价序列化：返回时含用户信息，提交时仅需 rating + content。"""
+
+    username = serializers.CharField(source='user.nickname', read_only=True)
+    avatar = serializers.URLField(source='user.avatar', read_only=True)
+
+    class Meta:
+        model = Review
+        fields = ('id', 'product', 'user', 'username', 'avatar', 'rating', 'content', 'created_at', 'updated_at')
+        read_only_fields = ('user', 'product')

@@ -1,16 +1,17 @@
-"""商品模块视图：分类列表 + 商品列表(分页/筛选/搜索) + 详情 + 收藏。"""
+"""商品模块视图：分类列表 + 商品列表(分页/筛选/搜索) + 详情 + 收藏 + 评价。"""
 
 from rest_framework import generics, filters, permissions, status
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Category, Favorite, Product
+from .models import Category, Favorite, Product, Review
 from .serializers import (
     CategorySerializer,
     FavoriteSerializer,
     ProductDetailSerializer,
     ProductListSerializer,
+    ReviewSerializer,
 )
 
 
@@ -108,3 +109,42 @@ class FavoriteCheckView(APIView):
             return Response({'favorited': False})
         fav = Favorite.objects.filter(user=request.user, product_id=product_id).exists()
         return Response({'favorited': fav})
+
+
+class ReviewListCreateView(APIView):
+    """评价列表与创建：GET/POST /api/products/<pk>/reviews/
+
+    GET：公开接口，返回该商品所有评价（按时间倒序）
+    POST：需登录，同一用户同一商品仅可评价一次
+    """
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk):
+        try:
+            product = Product.objects.get(pk=pk, is_active=True)
+        except Product.DoesNotExist:
+            return Response({'detail': '商品不存在'}, status=status.HTTP_404_NOT_FOUND)
+
+        reviews = Review.objects.filter(product=product).select_related('user')
+        serializer = ReviewSerializer(reviews, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, pk):
+        if not request.user.is_authenticated:
+            return Response({'detail': '请先登录'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            product = Product.objects.get(pk=pk, is_active=True)
+        except Product.DoesNotExist:
+            return Response({'detail': '商品不存在'}, status=status.HTTP_404_NOT_FOUND)
+
+        if Review.objects.filter(user=request.user, product=product).exists():
+            return Response({'detail': '您已评价过该商品'}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = ReviewSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer.save(user=request.user, product=product)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
