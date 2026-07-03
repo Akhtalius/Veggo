@@ -29,7 +29,7 @@ WEIBO_CONFIG['APP_KEY'] = os.environ.get('WEIBO_APP_KEY', '')
 WEIBO_CONFIG['APP_SECRET'] = os.environ.get('WEIBO_APP_SECRET', '')
 # 开发环境回调指向前端 weibo/callback 页面
 WEIBO_CONFIG['REDIRECT_URI'] = os.environ.get(
-    'WEIBO_REDIRECT_URI', 'http://localhost:5173/weibo/callback'
+    'WEIBO_REDIRECT_URI', 'http://127.0.0.1:5173/weibo/callback'
 )
 
 ALIPAY_CONFIG['APPID'] = os.environ.get('ALIPAY_APPID', '')
