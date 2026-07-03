@@ -168,10 +168,10 @@ onMounted(loadFavorites)
           <p class="info-text">
             {{ userStore.userInfo?.phone || '未绑定手机号' }}
             <el-button
-              v-if="userStore.isLoggedIn && !userStore.userInfo?.phone"
+              v-if="userStore.isLoggedIn"
               link type="primary" size="small"
               @click="openBindDialog"
-            >绑定</el-button>
+            >{{ userStore.userInfo?.phone ? '换绑' : '绑定' }}</el-button>
           </p>
         </div>
       </div>
