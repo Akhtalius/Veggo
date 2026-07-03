@@ -141,6 +141,7 @@ class WeiboAuthorizeView(APIView):
             'client_id': cfg['APP_KEY'],
             'redirect_uri': cfg['REDIRECT_URI'],
             'response_type': 'code',
+            'scope': 'all',
         }
         authorize_url = f"{cfg['AUTHORIZE_URL']}?{urllib.parse.urlencode(params)}"
         return Response({'authorize_url': authorize_url})
@@ -188,8 +189,13 @@ class WeiboCallbackView(APIView):
                             status=status.HTTP_400_BAD_REQUEST)
         wb_user = user_resp.json()
         weibo_uid = wb_user.get('id') or token_data.get('uid')
-        nickname = wb_user.get('screen_name') or ''
-        avatar = wb_user.get('avatar_large') or ''
+        nickname = wb_user.get('screen_name') or wb_user.get('name') or ''
+        avatar = (
+            wb_user.get('avatar_hd')
+            or wb_user.get('avatar_large')
+            or wb_user.get('profile_image_url')
+            or ''
+        )
 
         # 第三步：创建或绑定本地账号
         user = User.objects.filter(weibo_uid=str(weibo_uid)).first()
