@@ -215,6 +215,9 @@ async function handleQQLogin() {
   background: #e6162d;
   border-color: #e6162d;
   color: #fff;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
 }
 .weibo-btn:hover {
   background: #c91327;
@@ -225,7 +228,7 @@ async function handleQQLogin() {
   width: 20px;
   height: 20px;
   margin-right: 6px;
-  vertical-align: middle;
+  flex-shrink: 0;
 }
 .qq-btn {
   width: 100%;
@@ -233,17 +236,33 @@ async function handleQQLogin() {
   background: #12b7f5;
   border-color: #12b7f5;
   color: #fff;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
 }
 .qq-btn:hover {
   background: #0d9ed4;
   border-color: #0d9ed4;
   color: #fff;
 }
+.qq-icon-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  color: #12b7f5;
+  font-size: 10px;
+  font-weight: bold;
+  margin-right: 6px;
+}
 .qq-icon {
   width: 20px;
   height: 20px;
   margin-right: 6px;
-  vertical-align: middle;
+  flex-shrink: 0;
 }
 .auth-footer {
   text-align: center;
