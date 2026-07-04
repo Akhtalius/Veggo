@@ -244,6 +244,7 @@ async function handleQQLogin() {
   height: 20px;
   margin-right: 6px;
   flex-shrink: 0;
+  object-fit: contain;
 }
 .auth-footer {
   text-align: center;
