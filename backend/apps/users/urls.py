@@ -8,6 +8,8 @@ from .views import (
     LoginView,
     MeView,
     PhoneBindView,
+    QQAuthorizeView,
+    QQCallbackView,
     RegisterView,
     SmsLoginView,
     SmsRegisterView,
@@ -27,6 +29,8 @@ urlpatterns = [
     path('me/bind-phone/', PhoneBindView.as_view(), name='phone_bind'),
     path('weibo/authorize/', WeiboAuthorizeView.as_view(), name='weibo_authorize'),
     path('weibo/callback/', WeiboCallbackView.as_view(), name='weibo_callback'),
+    path('qq/authorize/', QQAuthorizeView.as_view(), name='qq_authorize'),
+    path('qq/callback/', QQCallbackView.as_view(), name='qq_callback'),
     # 短信验证码
     path('sms/send/', SmsSendView.as_view(), name='sms_send'),
     path('sms/register/', SmsRegisterView.as_view(), name='sms_register'),

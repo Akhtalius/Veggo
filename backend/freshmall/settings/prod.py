@@ -46,3 +46,7 @@ ALIPAY_CONFIG['NOTIFY_URL'] = os.environ.get('ALIPAY_NOTIFY_URL', '')
 LLM_CONFIG['API_BASE'] = os.environ.get('LLM_API_BASE', '')
 LLM_CONFIG['API_KEY'] = os.environ.get('LLM_API_KEY', '')
 LLM_CONFIG['MODEL'] = os.environ.get('LLM_MODEL', 'deepseek-chat')
+
+QQ_CONFIG['APP_ID'] = os.environ.get('QQ_APP_ID', '')
+QQ_CONFIG['APP_KEY'] = os.environ.get('QQ_APP_KEY', '')
+QQ_CONFIG['REDIRECT_URI'] = os.environ.get('QQ_REDIRECT_URI', '')

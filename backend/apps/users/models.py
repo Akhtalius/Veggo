@@ -8,6 +8,7 @@ class User(AbstractUser):
     # 用户名继承自 AbstractUser（username, password, is_staff, created_at 即 date_joined）
     phone = models.CharField('手机号', max_length=20, blank=True, default='')
     weibo_uid = models.CharField('微博 UID', max_length=64, blank=True, default='', db_index=True)
+    qq_openid = models.CharField('QQ OpenID', max_length=64, blank=True, default='', db_index=True)
     nickname = models.CharField('昵称', max_length=50, blank=True, default='')
     avatar = models.URLField('头像 URL', max_length=500, blank=True, default='')
 

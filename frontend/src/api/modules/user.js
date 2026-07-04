@@ -53,3 +53,13 @@ export function smsLogin(data) {
 export function bindPhone(data) {
   return request.post('/users/me/bind-phone/', data)
 }
+
+// QQ OAuth 授权跳转 URL
+export function getQQAuthorizeUrl() {
+  return request.get('/users/qq/authorize/')
+}
+
+// QQ OAuth 回调
+export function qqCallback(code) {
+  return request.get('/users/qq/callback/', { params: { code } })
+}

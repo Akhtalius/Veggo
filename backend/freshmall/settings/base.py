@@ -147,6 +147,17 @@ WEIBO_CONFIG = {
     'GET_UID_URL': 'https://api.weibo.com/2/account/get_uid.json',
 }
 
+# QQ 互联 OAuth——实际值由 .env 注入
+QQ_CONFIG = {
+    'APP_ID': '',
+    'APP_KEY': '',
+    'REDIRECT_URI': '',
+    'AUTHORIZE_URL': 'https://graph.qq.com/oauth2.0/authorize',
+    'TOKEN_URL': 'https://graph.qq.com/oauth2.0/token',
+    'OPENID_URL': 'https://graph.qq.com/oauth2.0/me',
+    'USER_INFO_URL': 'https://graph.qq.com/user/get_user_info',
+}
+
 # 支付宝沙箱——实际值由 .env 注入
 ALIPAY_CONFIG = {
     'APPID': '',

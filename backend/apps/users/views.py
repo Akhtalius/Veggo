@@ -1,8 +1,10 @@
-"""会员系统视图：注册/登录/me/微博 OAuth/头像上传。"""
+"""会员系统视图：注册/登录/me/微博 OAuth/QQ OAuth/头像上传。"""
 
 import os
+import re
 import secrets
 import urllib.parse
+import uuid
 from pathlib import Path
 
 import requests
@@ -327,3 +329,111 @@ class PhoneBindView(APIView):
         request.user.phone = data['phone']
         request.user.save(update_fields=['phone'])
         return Response({'detail': '手机号绑定成功', 'phone': data['phone']})
+
+
+class QQAuthorizeView(APIView):
+    """QQ OAuth 授权跳转：GET /api/users/qq/authorize/"""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        cfg = settings.QQ_CONFIG
+        if not cfg['APP_ID']:
+            return Response(
+                {'detail': 'QQ 登录未配置，请在 backend/.env 设置 QQ_APP_ID / QQ_APP_KEY'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        params = {
+            'response_type': 'code',
+            'client_id': cfg['APP_ID'],
+            'redirect_uri': cfg['REDIRECT_URI'],
+            'scope': 'get_user_info',
+        }
+        authorize_url = f"{cfg['AUTHORIZE_URL']}?{urllib.parse.urlencode(params)}"
+        return Response({'authorize_url': authorize_url})
+
+
+class QQCallbackView(APIView):
+    """QQ OAuth 回调：GET /api/users/qq/callback/?code=xxx
+
+    流程：code → access_token → openid → get_user_info → 创建/绑定本地账号。
+    QQ 的 token 返回 URL 查询串格式，openid 返回 JSONP 格式。
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        code = request.query_params.get('code')
+        if not code:
+            return Response({'detail': '缺少授权码 code'}, status=status.HTTP_400_BAD_REQUEST)
+
+        cfg = settings.QQ_CONFIG
+
+        # 第一步：code 换 access_token（QQ 返回 URL 查询串，非 JSON）
+        token_resp = requests.get(cfg['TOKEN_URL'], params={
+            'grant_type': 'authorization_code',
+            'client_id': cfg['APP_ID'],
+            'client_secret': cfg['APP_KEY'],
+            'code': code,
+            'redirect_uri': cfg['REDIRECT_URI'],
+        }, timeout=10)
+        if token_resp.status_code != 200:
+            return Response({'detail': 'QQ 授权失败'}, status=status.HTTP_400_BAD_REQUEST)
+
+        token_params = urllib.parse.parse_qs(token_resp.text)
+        access_token = token_params.get('access_token', [None])[0]
+        if not access_token:
+            return Response({'detail': 'QQ 授权失败：未返回 access_token'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 第二步：获取 openid（QQ 返回 JSONP 格式）
+        openid_resp = requests.get(cfg['OPENID_URL'], params={
+            'access_token': access_token,
+        }, timeout=10)
+        if openid_resp.status_code != 200:
+            return Response({'detail': '获取 QQ OpenID 失败'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 解析 JSONP: callback({...});
+        match = re.search(r'callback\(\s*(\{.*\})\s*\)\s*;?', openid_resp.text, re.DOTALL)
+        if not match:
+            return Response({'detail': '解析 QQ OpenID 失败'}, status=status.HTTP_400_BAD_REQUEST)
+        openid_data = __import__('json').loads(match.group(1))
+        openid = openid_data.get('openid')
+        if not openid:
+            return Response({'detail': '未获取到 QQ OpenID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 第三步：获取用户信息（昵称、头像）
+        user_resp = requests.get(cfg['USER_INFO_URL'], params={
+            'access_token': access_token,
+            'oauth_consumer_key': cfg['APP_ID'],
+            'openid': openid,
+        }, timeout=10)
+        if user_resp.status_code != 200:
+            return Response({'detail': '获取 QQ 用户信息失败'}, status=status.HTTP_400_BAD_REQUEST)
+        qq_user = user_resp.json()
+        if qq_user.get('ret') != 0:
+            return Response({'detail': f"QQ API 错误: {qq_user.get('msg', '未知')}"}, status=status.HTTP_400_BAD_REQUEST)
+
+        nickname = qq_user.get('nickname') or ''
+        avatar = (
+            qq_user.get('figureurl_qq_2')   # 100x100
+            or qq_user.get('figureurl_qq_1')  # 40x40
+            or ''
+        )
+
+        # 第四步：创建或绑定本地账号
+        user = User.objects.filter(qq_openid=str(openid)).first()
+        if user is None:
+            username = f'qq_{openid}'
+            user = User.objects.create_user(
+                username=username,
+                password=secrets.token_urlsafe(24),
+                qq_openid=str(openid),
+                nickname=nickname or username,
+                avatar=avatar,
+            )
+        else:
+            user.nickname = nickname or user.nickname
+            user.avatar = avatar or user.avatar
+            user.save()
+
+        return Response(_generate_token(user))

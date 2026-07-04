@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../../stores/user'
 import { useCartStore } from '../../stores/cart'
-import { loginUser, getWeiboAuthorizeUrl, sendSmsCode, smsLogin } from '../../api/modules/user'
+import { loginUser, getWeiboAuthorizeUrl, sendSmsCode, smsLogin, getQQAuthorizeUrl } from '../../api/modules/user'
 
 const router = useRouter()
 const route = useRoute()
@@ -97,7 +97,16 @@ async function handleWeiboLogin() {
     const data = await getWeiboAuthorizeUrl()
     window.location.href = data.authorize_url
   } catch (e) {
-    // 后端返回 400（未配置）时错误已在 axios 拦截器统一提示
+    // 错误已在拦截器提示
+  }
+}
+
+async function handleQQLogin() {
+  try {
+    const data = await getQQAuthorizeUrl()
+    window.location.href = data.authorize_url
+  } catch (e) {
+    // 错误已在拦截器提示
   }
 }
 </script>
@@ -143,6 +152,10 @@ async function handleWeiboLogin() {
       <el-button class="weibo-btn" @click="handleWeiboLogin">
         <img src="/weibo-icon.png" class="weibo-icon" alt="" />
         微博登录
+      </el-button>
+      <el-button class="qq-btn" @click="handleQQLogin">
+        <span class="qq-icon-text">QQ</span>
+        QQ 登录
       </el-button>
       <p class="auth-footer">
         还没有账号？<router-link to="/register">立即注册</router-link>
@@ -194,6 +207,31 @@ async function handleWeiboLogin() {
   height: 20px;
   margin-right: 6px;
   vertical-align: middle;
+}
+.qq-btn {
+  width: 100%;
+  margin-top: 10px;
+  background: #12b7f5;
+  border-color: #12b7f5;
+  color: #fff;
+}
+.qq-btn:hover {
+  background: #0d9ed4;
+  border-color: #0d9ed4;
+  color: #fff;
+}
+.qq-icon-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  color: #12b7f5;
+  font-size: 10px;
+  font-weight: bold;
+  margin-right: 6px;
 }
 .auth-footer {
   text-align: center;
