@@ -173,7 +173,7 @@ async function handleQQLogin() {
         微博登录
       </el-button>
       <el-button class="qq-btn" @click="handleQQLogin">
-        <span class="qq-icon-text">QQ</span>
+        <img src="/qq-icon.png" class="qq-icon" alt="" />
         QQ 登录
       </el-button>
       <p class="auth-footer">
@@ -239,18 +239,11 @@ async function handleQQLogin() {
   border-color: #0d9ed4;
   color: #fff;
 }
-.qq-icon-text {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.qq-icon {
   width: 20px;
   height: 20px;
-  border-radius: 50%;
-  background: #fff;
-  color: #12b7f5;
-  font-size: 10px;
-  font-weight: bold;
   margin-right: 6px;
+  vertical-align: middle;
 }
 .auth-footer {
   text-align: center;
