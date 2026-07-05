@@ -146,22 +146,23 @@ function initCalorieBar() {
   if (!barRef.value || !hasNutrition.value) return
   if (barChart) barChart.destroy()
 
-  const items = displayItems.value
-    .map((item, i) => ({ name: item.name, calories: Number(item.price || 0) * 0, idx: i }))
-  // 用商品列表展示，但实际需要每件商品的热量。简化：展示有营养数据的商品
-  // 注意：displayItems 不带营养数据，此处仅做占位展示，提示用户同步营养数据
-  const labels = items.length > 0
-    ? items.map(i => i.name.length > 10 ? i.name.slice(0, 10) + '...' : i.name)
-    : ['暂无商品']
+  const items = (nutrition.value?.items || [])
+    .filter(item => item.total_calories != null)
+    .sort((a, b) => b.total_calories - a.total_calories)
+
+  if (items.length === 0) return
 
   barChart = new Chart(barRef.value, {
     type: 'bar',
     data: {
-      labels,
+      labels: items.map(i => (i.name.length > 12 ? i.name.slice(0, 12) + '...' : i.name)),
       datasets: [{
-        label: '商品数量（营养数据需同步）',
-        data: items.map(i => 1),
-        backgroundColor: '#f56c6c99',
+        label: '热量 (kcal)',
+        data: items.map(i => i.total_calories),
+        backgroundColor: items.map((_, i) => {
+          const colors = ['#ff6b6b', '#fe8282', '#f9a8a8', '#f5c0c0', '#f5d0d0']
+          return colors[i] || colors[colors.length - 1]
+        }),
         borderColor: '#f56c6c',
         borderWidth: 1,
         borderRadius: 4,
@@ -171,8 +172,21 @@ function initCalorieBar() {
       indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: { x: { title: { display: true, text: '每件商品热量（需同步营养数据）' } } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const item = items[ctx.dataIndex]
+              return `${item.name}: 热量${item.total_calories}kcal (x${item.quantity})`
+            },
+          },
+        },
+      },
+      scales: {
+        x: { beginAtZero: true, title: { display: true, text: '热量 (kcal)' } },
+        y: { ticks: { font: { size: 11 } } },
+      },
     },
   })
 }
@@ -385,7 +399,6 @@ onMounted(loadCart)
               <div class="chart-wrap bar-wrap">
                 <canvas ref="barRef"></canvas>
               </div>
-              <p class="chart-hint">提示：每件商品需在管理后台同步 USDA 营养数据后显示真实值</p>
             </div>
           </div>
         </div>

@@ -75,10 +75,24 @@ def test_cart_nutrition_summary(products_with_nutrition):
     totals = data['totals']
     # 苹果 52*2 + 鸡胸肉 165*1 = 269 kcal
     assert totals['calories'] == 269.0
-    assert totals['protein'] == 31.6  # 0.3*2 + 31*1
-    assert totals['fat'] == 4.0      # 0.2*2 + 3.6*1
-    assert totals['carbs'] == 28.0   # 14*2 + 0*1
-    assert totals['fiber'] == 4.8    # 2.4*2 + 0*1
+    assert totals['protein'] == 31.6
+    assert totals['fat'] == 4.0
+    assert totals['carbs'] == 28.0
+    assert totals['fiber'] == 4.8
+
+    # 验证 per-item 明细
+    items = data['items']
+    assert len(items) == 3
+    # 苹果 x2
+    apple_item = next(i for i in items if i['product_id'] == p1.id)
+    assert apple_item['total_calories'] == 104.0  # 52 * 2
+    assert apple_item['quantity'] == 2
+    # 鸡胸肉 x1
+    chicken_item = next(i for i in items if i['product_id'] == p2.id)
+    assert chicken_item['total_calories'] == 165.0  # 165 * 1
+    # 普通商品无营养数据 -> total_calories 为 None
+    plain_item = next(i for i in items if i['product_id'] == p3.id)
+    assert plain_item['total_calories'] is None
 
 
 @pytest.mark.django_db

@@ -183,18 +183,52 @@ class CartNutritionView(APIView):
 
         totals = {'calories': 0, 'protein': 0, 'fat': 0, 'carbs': 0, 'fiber': 0}
         has_nutrition = False
+        per_item = []
 
         for item in cart_items:
             p = item.product
+            nutrition = {
+                'product_id': p.id,
+                'name': p.name,
+                'quantity': item.quantity,
+                'calories': float(p.calories) if p.calories is not None else None,
+                'protein': float(p.protein) if p.protein is not None else None,
+                'fat': float(p.fat) if p.fat is not None else None,
+                'carbs': float(p.carbs) if p.carbs is not None else None,
+                'fiber': float(p.fiber) if p.fiber is not None else None,
+                'total_calories': None,
+                'total_protein': None,
+                'total_fat': None,
+                'total_carbs': None,
+                'total_fiber': None,
+            }
+
             if p.calories is None and p.protein is None and p.fat is None and p.carbs is None and p.fiber is None:
+                per_item.append(nutrition)
                 continue
+
             has_nutrition = True
             qty = item.quantity
-            totals['calories'] += float(p.calories or 0) * qty
-            totals['protein'] += float(p.protein or 0) * qty
-            totals['fat'] += float(p.fat or 0) * qty
-            totals['carbs'] += float(p.carbs or 0) * qty
-            totals['fiber'] += float(p.fiber or 0) * qty
+
+            item_cal = float(p.calories or 0) * qty
+            item_pro = float(p.protein or 0) * qty
+            item_fat = float(p.fat or 0) * qty
+            item_car = float(p.carbs or 0) * qty
+            item_fib = float(p.fiber or 0) * qty
+
+            nutrition['total_calories'] = round(item_cal, 1)
+            nutrition['total_protein'] = round(item_pro, 1)
+            nutrition['total_fat'] = round(item_fat, 1)
+            nutrition['total_carbs'] = round(item_car, 1)
+            nutrition['total_fiber'] = round(item_fib, 1)
+
+            totals['calories'] += item_cal
+            totals['protein'] += item_pro
+            totals['fat'] += item_fat
+            totals['carbs'] += item_car
+            totals['fiber'] += item_fib
+
+            per_item.append(nutrition)
 
         return Response({
             'has_nutrition': has_nutrition,
@@ -206,6 +240,7 @@ class CartNutritionView(APIView):
                 'carbs': round(totals['carbs'], 1),
                 'fiber': round(totals['fiber'], 1),
             },
+            'items': per_item,
         })
 
 
