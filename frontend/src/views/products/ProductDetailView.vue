@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Chart, RadarController, RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend } from 'chart.js'
+import { Chart, BarController, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from 'chart.js'
 import { getProductDetail } from '../../api/modules/product'
 import { toggleFavorite, checkFavorite } from '../../api/modules/favorite'
 import { getReviews, createReview, deleteReview } from '../../api/modules/review'
@@ -10,7 +10,7 @@ import { useUserStore } from '../../stores/user'
 import { StarFilled, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
-Chart.register(RadarController, RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
+Chart.register(BarController, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 const route = useRoute()
 const router = useRouter()
@@ -44,54 +44,48 @@ function initNutritionChart() {
 
   const p = product.value
   const items = [
-    { label: '热量', value: Number(p.calories ?? 0), unit: 'kcal' },
-    { label: '蛋白质', value: Number(p.protein ?? 0), unit: 'g' },
-    { label: '脂肪', value: Number(p.fat ?? 0), unit: 'g' },
-    { label: '碳水', value: Number(p.carbs ?? 0), unit: 'g' },
-    { label: '纤维', value: Number(p.fiber ?? 0), unit: 'g' },
+    { label: '热量', value: Number(p.calories ?? 0), unit: 'kcal', color: '#f56c6c' },
+    { label: '蛋白质', value: Number(p.protein ?? 0), unit: 'g', color: '#67c23a' },
+    { label: '脂肪', value: Number(p.fat ?? 0), unit: 'g', color: '#e6a23c' },
+    { label: '碳水', value: Number(p.carbs ?? 0), unit: 'g', color: '#409eff' },
+    { label: '纤维', value: Number(p.fiber ?? 0), unit: 'g', color: '#909399' },
   ]
 
-  // 自适应归一化：以最大值为基准，放大到 80 使雷达图有形状
-  const maxVal = Math.max(...items.map(i => i.value), 1)
-  const scale = maxVal > 80 ? 1 : 80 / maxVal
-  const data = items.map(i => Math.round(i.value * scale))
-  const labels = items.map(i => `${i.value}${i.unit}`)
-
   nutritionChart = new Chart(nutritionChartRef.value, {
-    type: 'radar',
+    type: 'bar',
     data: {
-      labels,
+      labels: items.map(i => `${i.label}  ${i.value}${i.unit}`),
       datasets: [{
-        label: '每100g含量',
-        data,
-        backgroundColor: 'rgba(103, 194, 58, 0.2)',
-        borderColor: 'rgba(103, 194, 58, 0.8)',
-        borderWidth: 2,
-        pointBackgroundColor: 'rgba(103, 194, 58, 1)',
-        pointBorderColor: '#fff',
-        pointRadius: 4,
+        data: items.map(i => i.value),
+        backgroundColor: items.map(i => i.color + '99'),
+        borderColor: items.map(i => i.color),
+        borderWidth: 1.5,
+        borderRadius: 4,
+        barThickness: 22,
       }],
     },
     options: {
+      indexAxis: 'y',
       responsive: true,
-      maintainAspectRatio: true,
+      maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
             label: (ctx) => {
               const item = items[ctx.dataIndex]
-              return `${item.label}: ${item.value} ${item.unit}`
+              return `${item.label}: ${item.value} ${item.unit} / 100g`
             },
           },
         },
       },
       scales: {
-        r: {
-          min: 0,
-          max: Math.ceil(maxVal * scale / 10) * 10,
-          ticks: { backdropColor: 'transparent', font: { size: 10 } },
-          pointLabels: { font: { size: 11 } },
+        x: {
+          beginAtZero: true,
+          title: { display: true, text: '每100g含量', color: '#909399' },
+        },
+        y: {
+          ticks: { font: { size: 12 } },
         },
       },
     },
@@ -280,7 +274,7 @@ onMounted(loadProduct)
 
       <!-- 营养分析 -->
       <div v-if="hasNutrition" class="nutrition-section">
-        <h3>营养分析 <span class="unit-hint">（每100g — 雷达图自动缩比以展示差异）</span></h3>
+        <h3>营养分析 <span class="unit-hint">（每100g）</span></h3>
         <div class="nutrition-layout">
           <div class="nutrition-chart">
             <canvas ref="nutritionChartRef"></canvas>
@@ -559,8 +553,8 @@ onMounted(loadProduct)
   max-width: 280px;
 }
 .nutrition-chart canvas {
-  max-width: 280px;
-  max-height: 280px;
+  max-width: 420px;
+  max-height: 250px;
 }
 .nutrition-table {
   flex: 1;
@@ -617,7 +611,7 @@ onMounted(loadProduct)
   }
   .nutrition-chart {
     flex: auto;
-    max-width: 260px;
+    max-width: 100%;
   }
 }
 
