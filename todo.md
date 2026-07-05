@@ -96,7 +96,7 @@
 - [x] 商品评价（P2）
 - [x] 移动端响应式适配 — 768px以下全站适配（汉堡菜单/表格滚动/卡片弹性/布局折叠）
 - [x] 性能优化 — 数据库索引(name/category+is_active/cart+selected) + 订单COUNT聚合 + ProductDetail按需导入chart.js + vite vendor分块 + 分类列表缓存10分钟
-- [ ] 异常处理与边界情况增强
+- [x] 异常处理与边界情况增强 — orders/views P0修复×4 + JWT刷新+retry + 序列化器校验 + 模型约束
 
 ---
 

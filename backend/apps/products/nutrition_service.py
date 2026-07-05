@@ -59,12 +59,16 @@ def _parse_food_nutrients(api_data: dict) -> dict:
         if 'nutrient' in fn:
             name = (fn['nutrient'].get('name') or '').lower()
             unit = (fn['nutrient'].get('unitName') or '').lower()
-            amount = float(fn.get('amount') or 0)
+            amount = fn.get('amount') or 0
         else:
-            # search 接口扁平格式
             name = (fn.get('nutrientName') or '').lower()
             unit = (fn.get('unitName') or '').lower()
-            amount = float(fn.get('amount') or fn.get('value') or 0)
+            amount = fn.get('amount') or fn.get('value') or 0
+
+        try:
+            amount = float(amount)
+        except (ValueError, TypeError):
+            continue
 
         if 'energy' in name:
             if unit == 'kj' or (amount > 500 and unit != 'kcal'):

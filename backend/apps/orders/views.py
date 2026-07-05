@@ -6,14 +6,18 @@
 3. 生成唯一订单号（时间戳 + 随机数）
 """
 
+import logging
 import uuid
 from datetime import datetime
 from decimal import Decimal
 
+import requests
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
+
+logger = logging.getLogger(__name__)
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -121,6 +125,9 @@ class OrderListView(generics.ListCreateAPIView):
                     })
             except ValueError as e:
                 return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            except Product.DoesNotExist:
+                return Response({'detail': '部分商品已下架或不存在，请刷新购物车'},
+                                status=status.HTTP_400_BAD_REQUEST)
 
             # 2. 创建订单
             order = Order.objects.create(
@@ -177,7 +184,7 @@ class OrderCancelView(APIView):
             for item in order.items.select_related('product'):
                 product = item.product
                 product.stock += item.quantity
-                product.sales -= item.quantity
+                product.sales = max(product.sales - item.quantity, 0)
                 product.save()
 
             order.status = Order.Status.CANCELLED
@@ -249,18 +256,19 @@ class AlipayReturnView(APIView):
         if not order_no:
             return Response({'detail': '缺少订单号'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # 主动查询兜底
         from .payment import query_trade
         try:
             result = query_trade(order_no)
             if result['paid']:
-                order = Order.objects.get(order_no=order_no)
+                order = get_object_or_404(Order, order_no=order_no, user=request.user)
                 if order.status == Order.Status.PENDING:
                     order.status = Order.Status.PAID
                     order.save()
                 return Response({'status': 'paid', 'order_id': order.id})
-        except Exception:
-            pass
+        except requests.RequestException as e:
+            logger.warning(f'支付宝查询失败: {e}')
+        except (KeyError, ValueError) as e:
+            logger.warning(f'支付宝查询结果解析失败: {e}')
 
         return Response({'status': 'unknown', 'order_no': order_no})
 
@@ -324,8 +332,8 @@ class OrderQueryPayView(APIView):
                     if result['paid']:
                         order.status = Order.Status.PAID
                         order.save()
-                except Exception:
-                    pass
+                except (requests.RequestException, KeyError, ValueError) as e:
+                    logger.warning(f'支付查询失败: {e}')
 
         return Response({
             'status': order.status,

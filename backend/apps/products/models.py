@@ -1,6 +1,9 @@
 """商品模块模型。"""
 
+from decimal import Decimal
+
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 
 
@@ -28,9 +31,9 @@ class Product(models.Model):
     category = models.ForeignKey(
         Category, on_delete=models.PROTECT, related_name='products', verbose_name='所属分类'
     )
-    price = models.DecimalField('单价', max_digits=10, decimal_places=2)
-    stock = models.IntegerField('库存数量', default=0)
-    sales = models.IntegerField('累计销量', default=0)
+    price = models.DecimalField('单价', max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    stock = models.IntegerField('库存数量', default=0, validators=[MinValueValidator(0)])
+    sales = models.IntegerField('累计销量', default=0, validators=[MinValueValidator(0)])
     images = models.JSONField('商品图片列表', default=list, blank=True)
     description = models.TextField('商品描述', blank=True, default='')
     is_active = models.BooleanField('上架', default=True)

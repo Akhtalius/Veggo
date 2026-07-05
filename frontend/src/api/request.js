@@ -1,11 +1,24 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
-// 后端 API 基础地址，通过 Vite 环境变量注入
 const request = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '/api',
   timeout: 60000,
 })
+
+let isRefreshing = false
+let failedQueue = []
+
+function processQueue(error, token = null) {
+  failedQueue.forEach(({ resolve, reject }) => {
+    if (error) {
+      reject(error)
+    } else {
+      resolve(token)
+    }
+  })
+  failedQueue = []
+}
 
 // 请求拦截：自动携带 JWT
 request.interceptors.request.use(
@@ -19,27 +32,66 @@ request.interceptors.request.use(
   (error) => Promise.reject(error),
 )
 
-// 响应拦截：统一错误处理 + JWT 过期引导
+// 响应拦截：统一错误处理 + JWT 过期刷新 + 网络重试
 request.interceptors.response.use(
   (response) => response.data,
-  (error) => {
+  async (error) => {
     const status = error.response?.status
     const requestUrl = error.config?.url || ''
     const message = error.response?.data?.detail || error.message || '请求失败'
 
+    // 网络错误自动重试一次
+    if (!error.response && !error.config._retry) {
+      error.config._retry = true
+      return request(error.config)
+    }
+
     if (status === 401) {
-      // 登录/注册/验证码接口的 401 是凭证错误，不是 JWT 过期
       const isAuthEndpoint = ['/users/login/', '/users/register/', '/users/sms/'].some(
         (path) => requestUrl.includes(path),
       )
       if (isAuthEndpoint) {
-        // 仅提示错误，不清理 token、不跳转
         ElMessage.error(message)
       } else {
-        // JWT 过期或无效：清理登录态，引导重新登录
-        localStorage.removeItem('token')
-        ElMessage.error('登录已过期，请重新登录')
-        setTimeout(() => (window.location.href = '/login'), 800)
+        const refreshToken = localStorage.getItem('refresh_token')
+        if (refreshToken && !error.config._retryRefresh) {
+          if (!isRefreshing) {
+            isRefreshing = true
+            try {
+              const { data } = await axios.post(
+                `${request.defaults.baseURL}/users/token/refresh/`,
+                { refresh: refreshToken },
+              )
+              localStorage.setItem('token', data.access)
+              isRefreshing = false
+              processQueue(null, data.access)
+              error.config.headers.Authorization = `Bearer ${data.access}`
+              error.config._retryRefresh = true
+              return request(error.config)
+            } catch (refreshError) {
+              isRefreshing = false
+              processQueue(refreshError, null)
+              localStorage.removeItem('token')
+              localStorage.removeItem('refresh_token')
+              ElMessage.error('登录已过期，请重新登录')
+              setTimeout(() => (window.location.href = '/login'), 800)
+              return Promise.reject(refreshError)
+            }
+          } else {
+            return new Promise((resolve, reject) => {
+              failedQueue.push({ resolve, reject })
+            }).then((token) => {
+              error.config.headers.Authorization = `Bearer ${token}`
+              error.config._retryRefresh = true
+              return request(error.config)
+            })
+          }
+        } else {
+          localStorage.removeItem('token')
+          localStorage.removeItem('refresh_token')
+          ElMessage.error('登录已过期，请重新登录')
+          setTimeout(() => (window.location.href = '/login'), 800)
+        }
       }
     } else {
       ElMessage.error(message)

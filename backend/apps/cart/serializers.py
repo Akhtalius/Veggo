@@ -48,6 +48,10 @@ class CartMergeSerializer(serializers.Serializer):
         for item in value:
             if 'product_id' not in item or 'quantity' not in item:
                 raise serializers.ValidationError('每条 item 需包含 product_id 和 quantity')
-            if int(item['quantity']) < 1:
+            try:
+                qty = int(item['quantity'])
+            except (ValueError, TypeError):
+                raise serializers.ValidationError('数量必须为整数')
+            if qty < 1:
                 raise serializers.ValidationError('数量必须 ≥ 1')
         return value
