@@ -41,11 +41,11 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',   # Django 6.0 路径
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',               # Django Admin 依赖
+    'django.contrib.auth.middleware.AuthenticationMiddleware',  # Django Admin 依赖
+    'django.contrib.messages.middleware.MessageMiddleware',     # Django Admin 依赖
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Chart, BarController, CategoryScale, LinearScale, BarElement, RadarController, RadialLinearScale, PointElement, LineElement, Filler, DoughnutController, ArcElement, Tooltip, Legend } from 'chart.js'
+import { Chart, DoughnutController, ArcElement, Tooltip, Legend } from 'chart.js'
 import { getProductDetail } from '../../api/modules/product'
 import { toggleFavorite, checkFavorite } from '../../api/modules/favorite'
 import { getReviews, createReview, deleteReview } from '../../api/modules/review'
@@ -10,7 +10,7 @@ import { useUserStore } from '../../stores/user'
 import { StarFilled, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
-Chart.register(BarController, CategoryScale, LinearScale, BarElement, RadarController, RadialLinearScale, PointElement, LineElement, Filler, DoughnutController, ArcElement, Tooltip, Legend)
+Chart.register(DoughnutController, ArcElement, Tooltip, Legend)
 
 const route = useRoute()
 const router = useRouter()

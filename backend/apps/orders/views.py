@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
@@ -58,18 +59,16 @@ class OrderListView(generics.ListCreateAPIView):
         return OrderListSerializer
 
     def list(self, request, *args, **kwargs):
-        """列表返回时附带状态聚合统计。
-
-        status_counts 基于当前用户的全部订单计算（不受 status 筛选影响），
-        这样前端切换标签时各状态数量保持一致。
-        """
+        """列表返回时附带状态聚合统计。"""
         qs = self.get_queryset()
         serializer = OrderListSerializer(qs, many=True)
-        # 各状态订单数：基于全部订单（去掉 status 筛选）
+
         base_qs = Order.objects.filter(user=request.user)
-        status_counts = {}
-        for s in Order.Status.values:
-            status_counts[s] = base_qs.filter(status=s).count()
+        counts = dict(
+            base_qs.values('status').annotate(cnt=Count('id')).values_list('status', 'cnt')
+        )
+        status_counts = {s: counts.get(s, 0) for s in Order.Status.values}
+
         return Response({
             'results': serializer.data,
             'status_counts': status_counts,

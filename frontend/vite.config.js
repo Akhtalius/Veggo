@@ -28,4 +28,16 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test-setup.js'],
   },
+  build: {
+    target: 'es2020',
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-chart': ['chart.js'],
+          'vendor-element': ['element-plus'],
+        },
+      },
+    },
+  },
 })

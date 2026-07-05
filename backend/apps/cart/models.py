@@ -26,9 +26,11 @@ class Cart(models.Model):
     class Meta:
         verbose_name = '购物车'
         verbose_name_plural = '购物车'
-        # 同一用户同一商品只允许一条记录，通过 quantity 增减
         unique_together = [('user', 'product')]
         ordering = ['-updated_at']
+        indexes = [
+            models.Index(fields=['user', 'selected']),
+        ]
 
     def __str__(self) -> str:
         return f'{self.user} - {self.product} x{self.quantity}'

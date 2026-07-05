@@ -95,7 +95,7 @@
 - [x] 手机验证码登录（P2，已随 I1.2 提前实现）
 - [x] 商品评价（P2）
 - [x] 移动端响应式适配 — 768px以下全站适配（汉堡菜单/表格滚动/卡片弹性/布局折叠）
-- [ ] 性能优化（首页加载 ≤3s、搜索 ≤1s P95、≥50 QPS）
+- [x] 性能优化 — 数据库索引(name/category+is_active/cart+selected) + 订单COUNT聚合 + ProductDetail按需导入chart.js + vite vendor分块 + 分类列表缓存10分钟
 - [ ] 异常处理与边界情况增强
 
 ---

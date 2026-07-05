@@ -56,6 +56,8 @@ class Product(models.Model):
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['is_active']),
+            models.Index(fields=['name']),
+            models.Index(fields=['category', 'is_active']),
         ]
 
     def __str__(self) -> str:

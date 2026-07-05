@@ -7,6 +7,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
 
 from apps.cart.models import Cart
 
@@ -22,12 +24,16 @@ from .serializers import (
 
 
 class CategoryListView(generics.ListAPIView):
-    """分类列表：GET /api/categories/，公开接口。"""
+    """分类列表：GET /api/categories/，公开接口，缓存 10 分钟。"""
 
     queryset = Category.objects.all().order_by('sort_order', 'id')
     serializer_class = CategorySerializer
     pagination_class = None
     permission_classes = [permissions.AllowAny]
+
+    @method_decorator(cache_page(60 * 10))
+    def dispatch(self, *args, **kwargs):
+        return super().dispatch(*args, **kwargs)
 
 
 class ProductListView(generics.ListAPIView):
