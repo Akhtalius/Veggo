@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.utils.html import format_html
 from django.core.files.storage import default_storage
 
@@ -68,9 +68,10 @@ class CategoryAdmin(admin.ModelAdmin):
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     form = ProductAdminForm
-    list_display = ('id', 'image_preview', 'name', 'category', 'price', 'stock', 'sales', 'is_active', 'created_at')
+    list_display = ('id', 'image_preview', 'name', 'category', 'price', 'stock', 'sales', 'calories_display', 'is_active', 'created_at')
     list_filter = ('category', 'is_active')
     search_fields = ('name', 'description')
+    actions = ['sync_nutrition']
     list_editable = ('price', 'stock', 'is_active')
     ordering = ('-created_at',)
     readonly_fields = ('sales', 'image_preview')
@@ -109,6 +110,38 @@ class ProductAdmin(admin.ModelAdmin):
 
         obj.images = url_list
         super().save_model(request, obj, form, change)
+
+    @admin.display(description='热量')
+    def calories_display(self, obj):
+        if obj.calories is not None:
+            return f'{obj.calories} kcal'
+        return '未同步'
+
+    @admin.action(description='同步 USDA 营养数据')
+    def sync_nutrition(self, request, queryset):
+        from .nutrition_service import search_food, get_food_nutrition
+        from django.utils import timezone
+
+        synced = 0
+        for product in queryset:
+            if not product.fdc_id:
+                self.message_user(request, f'「{product.name}」未同步 fdc_id，请先在搜索匹配', level=messages.WARNING)
+                continue
+            nutrition = get_food_nutrition(product.fdc_id)
+            if nutrition and nutrition['calories'] > 0:
+                product.calories = nutrition['calories']
+                product.protein = nutrition['protein']
+                product.fat = nutrition['fat']
+                product.carbs = nutrition['carbs']
+                product.fiber = nutrition['fiber']
+                product.nutrition_source = nutrition['source']
+                product.nutrition_updated_at = timezone.now()
+                product.save(update_fields=['calories', 'protein', 'fat', 'carbs', 'fiber', 'nutrition_source', 'nutrition_updated_at'])
+                synced += 1
+            else:
+                self.message_user(request, f'「{product.name}」同步失败', level=messages.ERROR)
+
+        self.message_user(request, f'成功同步 {synced}/{queryset.count()} 件商品')
 
 
 @admin.register(Favorite)
