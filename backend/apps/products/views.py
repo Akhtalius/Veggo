@@ -6,9 +6,12 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django.utils import timezone
+
 from apps.cart.models import Cart
 
 from .models import Category, Favorite, Product, Review
+from .nutrition_service import get_food_nutrition, search_food, is_configured
 from .serializers import (
     CategorySerializer,
     FavoriteSerializer,
@@ -204,3 +207,72 @@ class CartNutritionView(APIView):
                 'fiber': round(totals['fiber'], 1),
             },
         })
+
+
+class SyncNutritionView(APIView):
+    """同步营养数据：POST /api/products/<pk>/sync-nutrition/
+
+    通过 USDA API 查询该商品的 fdc_id 对应的营养数据，
+    将结果写入 Product 的本地字段并缓存。
+    管理后台使用，需要登录。
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            product = Product.objects.get(pk=pk)
+        except Product.DoesNotExist:
+            return Response({'detail': '商品不存在'}, status=status.HTTP_404_NOT_FOUND)
+
+        fdc_id = request.data.get('fdc_id', '').strip()
+        if not fdc_id and not product.fdc_id:
+            return Response({'detail': '请提供 fdc_id 或先搜索匹配'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not is_configured():
+            return Response({'detail': 'USDA API 未配置，请设置 USDA_API_KEY'},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        fdc_id = fdc_id or product.fdc_id
+        nutrition = get_food_nutrition(fdc_id)
+        if nutrition is None:
+            return Response({'detail': f'USDA API 查询失败，FDC ID: {fdc_id}'},
+                            status=status.HTTP_502_BAD_GATEWAY)
+
+        product.calories = nutrition['calories']
+        product.protein = nutrition['protein']
+        product.fat = nutrition['fat']
+        product.carbs = nutrition['carbs']
+        product.fiber = nutrition['fiber']
+        product.fdc_id = fdc_id
+        product.nutrition_source = nutrition['source']
+        product.nutrition_updated_at = timezone.now()
+        product.save(update_fields=[
+            'calories', 'protein', 'fat', 'carbs', 'fiber',
+            'fdc_id', 'nutrition_source', 'nutrition_updated_at',
+        ])
+
+        serializer = ProductDetailSerializer(product)
+        return Response(serializer.data)
+
+
+class NutritionSearchView(APIView):
+    """搜索食物营养：GET /api/nutrition/search/?q=关键词
+
+    返回 USDA 数据库中匹配的食物列表及营养预览。
+    """
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        q = request.query_params.get('q', '').strip()
+        if not q:
+            return Response({'results': [], 'detail': '请输入搜索关键词'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if not is_configured():
+            return Response({'results': [], 'detail': 'USDA API 未配置'},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        results = search_food(q)
+        return Response({'results': results, 'count': len(results)})

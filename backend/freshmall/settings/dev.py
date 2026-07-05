@@ -47,3 +47,5 @@ QQ_CONFIG['APP_KEY'] = os.environ.get('QQ_APP_KEY', '')
 QQ_CONFIG['REDIRECT_URI'] = os.environ.get(
     'QQ_REDIRECT_URI', 'http://127.0.0.1:5173/qq/callback'
 )
+
+USDA_CONFIG['API_KEY'] = os.environ.get('USDA_API_KEY', '')

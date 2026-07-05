@@ -102,3 +102,77 @@ def test_cart_nutrition_requires_auth():
     client = APIClient()
     resp = client.get('/api/cart/nutrition/')
     assert resp.status_code == 401
+
+
+@pytest.mark.django_db
+def test_sync_nutrition_no_api_key(products_with_nutrition):
+    """未配置 USDA_API_KEY 时同步营养返回 503。"""
+    p1, _, _ = products_with_nutrition
+    user = User.objects.create_user(username='admin', password='p')
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    resp = client.post(f'/api/products/{p1.id}/sync-nutrition/', {'fdc_id': '12345'}, format='json')
+    assert resp.status_code == 503
+    assert 'USDA API 未配置' in resp.json()['detail']
+
+
+@pytest.mark.django_db
+def test_sync_nutrition_requires_auth(products_with_nutrition):
+    """未登录同步营养返回 401。"""
+    p1, _, _ = products_with_nutrition
+    client = APIClient()
+    resp = client.post(f'/api/products/{p1.id}/sync-nutrition/', {'fdc_id': '12345'}, format='json')
+    assert resp.status_code == 401
+
+
+@pytest.mark.django_db
+def test_sync_nutrition_product_not_found():
+    """同步不存在的商品返回 404。"""
+    user = User.objects.create_user(username='admin', password='p')
+    client = APIClient()
+    client.force_authenticate(user=user)
+    resp = client.post('/api/products/99999/sync-nutrition/', {'fdc_id': '12345'}, format='json')
+    assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_sync_nutrition_no_fdc_id(products_with_nutrition):
+    """不提供 fdc_id 且商品无 fdc_id 返回 400。"""
+    p1, _, _ = products_with_nutrition
+    user = User.objects.create_user(username='admin', password='p')
+    client = APIClient()
+    client.force_authenticate(user=user)
+    resp = client.post(f'/api/products/{p1.id}/sync-nutrition/', {}, format='json')
+    assert resp.status_code == 400
+
+
+@pytest.mark.django_db
+def test_nutrition_search_no_api_key():
+    """未配置 API Key 时搜索返回 503。"""
+    client = APIClient()
+    resp = client.get('/api/nutrition/search/?q=apple')
+    assert resp.status_code == 503
+
+
+@pytest.mark.django_db
+def test_nutrition_search_empty_query():
+    """空搜索词返回 400。"""
+    client = APIClient()
+    resp = client.get('/api/nutrition/search/?q=')
+    assert resp.status_code == 400
+
+
+@pytest.mark.django_db
+def test_product_detail_includes_fdc_id(products_with_nutrition):
+    """商品详情返回 fdc_id 和 nutrition_source 字段。"""
+    p1, _, _ = products_with_nutrition
+    p1.fdc_id = '1750340'
+    p1.nutrition_source = 'USDA FDC #1750340'
+    p1.save()
+    client = APIClient()
+    resp = client.get(f'/api/products/{p1.id}/')
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data['fdc_id'] == '1750340'
+    assert data['nutrition_source'] == 'USDA FDC #1750340'

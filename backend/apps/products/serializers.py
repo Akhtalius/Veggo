@@ -48,6 +48,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             'id', 'name', 'category', 'category_name', 'price',
             'stock', 'sales', 'images', 'description', 'is_active',
             'calories', 'protein', 'fat', 'carbs', 'fiber',
+            'fdc_id', 'nutrition_source',
             'created_at', 'updated_at',
         )
 

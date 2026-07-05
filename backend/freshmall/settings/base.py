@@ -176,3 +176,11 @@ LLM_CONFIG = {
     'API_KEY': '',
     'MODEL': 'deepseek-chat',
 }
+
+# USDA FoodData Central——实际值由 .env 注入
+USDA_CONFIG = {
+    'API_KEY': '',
+    'BASE_URL': 'https://api.nal.usda.gov/fdc/v1',
+    'CACHE_TTL_SECONDS': 86400,     # 营养数据缓存 24 小时
+    'REQUEST_TIMEOUT': 10,          # API 请求超时 10 秒
+}

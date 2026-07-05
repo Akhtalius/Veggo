@@ -50,3 +50,5 @@ LLM_CONFIG['MODEL'] = os.environ.get('LLM_MODEL', 'deepseek-chat')
 QQ_CONFIG['APP_ID'] = os.environ.get('QQ_APP_ID', '')
 QQ_CONFIG['APP_KEY'] = os.environ.get('QQ_APP_KEY', '')
 QQ_CONFIG['REDIRECT_URI'] = os.environ.get('QQ_REDIRECT_URI', '')
+
+USDA_CONFIG['API_KEY'] = os.environ.get('USDA_API_KEY', '')

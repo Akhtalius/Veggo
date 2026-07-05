@@ -42,6 +42,11 @@ class Product(models.Model):
     carbs = models.DecimalField('碳水(g)', max_digits=5, decimal_places=1, blank=True, null=True)
     fiber = models.DecimalField('膳食纤维(g)', max_digits=5, decimal_places=1, blank=True, null=True)
 
+    # 第三方营养数据映射
+    fdc_id = models.CharField('USDA FDC ID', max_length=20, blank=True, default='')
+    nutrition_source = models.CharField('数据来源', max_length=50, blank=True, default='')
+    nutrition_updated_at = models.DateTimeField('营养数据更新时间', blank=True, null=True)
+
     created_at = models.DateTimeField('创建时间', auto_now_add=True)
     updated_at = models.DateTimeField('更新时间', auto_now=True)
 

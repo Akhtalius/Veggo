@@ -301,6 +301,9 @@ onMounted(loadProduct)
               <span class="nutrition-label">膳食纤维</span>
               <span class="nutrition-value">{{ product.fiber }} <small>g</small></span>
             </div>
+            <div v-if="product.nutrition_source" class="nutrition-source">
+              数据来源：{{ product.nutrition_source }}
+            </div>
           </div>
         </div>
       </div>
@@ -581,6 +584,12 @@ onMounted(loadProduct)
   font-weight: normal;
   color: var(--text-secondary);
   font-size: 12px;
+}
+.nutrition-source {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: right;
 }
 
 @media (max-width: 900px) {
