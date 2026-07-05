@@ -198,4 +198,10 @@ async function handleSubmitOrder() {
 .submit-total {
   font-size: 16px;
 }
+
+@media (max-width: 768px) {
+  .checkout-layout { flex-direction: column; }
+  .submit-bar { flex-direction: column; align-items: stretch; gap: 12px; }
+  .submit-bar .el-button { width: 100%; }
+}
 </style>

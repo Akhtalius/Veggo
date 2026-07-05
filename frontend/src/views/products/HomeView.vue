@@ -243,4 +243,13 @@ function goCategory(catId) {
   color: #999;
   font-size: 12px;
 }
+
+@media (max-width: 768px) {
+  .banner-carousel { height: 180px; }
+  .banner-item h2 { font-size: 24px; }
+  .banner-item p { font-size: 14px; }
+  .category-grid { gap: 10px; }
+  .product-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .section-header { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
 </style>

@@ -433,6 +433,10 @@ onMounted(loadCart)
 }
 .cart-table-card {
   border-radius: var(--radius-lg);
+  overflow-x: auto;
+}
+.cart-table-card :deep(.el-table__body-wrapper) {
+  overflow-x: auto;
 }
 .product-cell {
   display: flex;
@@ -546,5 +550,16 @@ onMounted(loadCart)
   .dashboard-grid { grid-template-columns: 1fr; }
   .dashboard-card-wide { grid-column: auto; }
   .radar-wrap { height: 260px; }
+
+  .checkout-bar {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+  .left { width: 100%; justify-content: space-between; }
+  .right { width: 100%; justify-content: space-between; }
+  .total-price { font-size: 20px; }
+  .product-cell { gap: 8px; }
+  .cart-thumb, .cart-thumb-placeholder { width: 48px; height: 48px; }
 }
 </style>

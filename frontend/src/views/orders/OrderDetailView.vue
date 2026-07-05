@@ -204,4 +204,10 @@ onUnmounted(stopPolling)
   font-size: 20px;
   font-weight: bold;
 }
+
+@media (max-width: 768px) {
+  .order-detail { padding: 12px; }
+  .order-item { flex-wrap: wrap; gap: 8px; }
+  .order-actions .el-button { min-width: 0; }
+}
 </style>

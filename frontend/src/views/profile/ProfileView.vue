@@ -424,4 +424,11 @@ onMounted(loadFavorites)
 .sms-row .el-button {
   flex-shrink: 0;
 }
+
+@media (max-width: 768px) {
+  .profile-page { padding: 0; }
+  .user-card { flex-direction: column; text-align: center; }
+  .quick-links { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .fav-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
 </style>

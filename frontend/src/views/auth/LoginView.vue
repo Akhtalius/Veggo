@@ -171,7 +171,9 @@ async function handleQQLogin() {
   padding-top: 60px;
 }
 .auth-card {
-  width: 420px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 16px;
 }
 .auth-card :deep(.el-card__body) {
   padding: 20px;

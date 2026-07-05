@@ -187,4 +187,14 @@ onMounted(loadOrders)
 .order-actions .el-button {
   min-width: 96px;
 }
+
+@media (max-width: 768px) {
+  .status-tabs { flex-wrap: wrap; gap: 6px; }
+  .status-tabs .el-button { font-size: 12px; padding: 6px 10px; }
+  .order-card { padding: 12px; }
+  .order-header { flex-wrap: wrap; }
+  .order-body { flex-direction: column; }
+  .order-items { margin-bottom: 10px; }
+  .order-actions { justify-content: flex-start; flex-wrap: wrap; }
+}
 </style>

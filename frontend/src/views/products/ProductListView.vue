@@ -272,4 +272,20 @@ watch(() => route.query, (q) => {
   justify-content: center;
   margin-top: 28px;
 }
+
+@media (max-width: 768px) {
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .sort-group {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+}
 </style>

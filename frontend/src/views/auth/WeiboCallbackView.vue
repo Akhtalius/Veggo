@@ -53,7 +53,8 @@ onMounted(async () => {
   padding-top: 80px;
 }
 .callback-card {
-  width: 400px;
-  padding: 20px;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 16px;
 }
 </style>

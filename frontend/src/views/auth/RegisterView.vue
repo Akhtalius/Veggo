@@ -190,7 +190,9 @@ async function handleQQLogin() {
   padding-top: 40px;
 }
 .auth-card {
-  width: 420px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 16px;
 }
 .auth-title {
   text-align: center;
