@@ -91,7 +91,7 @@ function initDonutChart() {
       maintainAspectRatio: true,
       cutout: '65%',
       plugins: {
-        legend: { position: 'bottom', labels: { padding: 16, font: { size: 12 } } },
+        legend: { position: 'bottom', align: 'center', labels: { boxWidth: 12, boxHeight: 12, padding: 20, font: { size: 12 } } },
         tooltip: { callbacks: { label: (ctx) => `${ctx.label} kcal` } },
       },
     },

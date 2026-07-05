@@ -152,6 +152,12 @@ function initCalorieBar() {
 
   if (items.length === 0) return
 
+  // 动态高度：每项 40px，最少 100px
+  const barWrap = barRef.value?.parentElement
+  if (barWrap) {
+    barWrap.style.height = Math.max(items.length * 40, 100) + 'px'
+  }
+
   barChart = new Chart(barRef.value, {
     type: 'bar',
     data: {
@@ -166,6 +172,7 @@ function initCalorieBar() {
         borderColor: '#f56c6c',
         borderWidth: 1,
         borderRadius: 4,
+        maxBarThickness: 30,
       }],
     },
     options: {

@@ -33,9 +33,9 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-chart': ['chart.js'],
-          'vendor-element': ['element-plus'],
+        manualChunks(id) {
+          if (id.includes('node_modules/chart.js')) return 'vendor-chart'
+          if (id.includes('node_modules/element-plus')) return 'vendor-element'
         },
       },
     },
