@@ -26,8 +26,8 @@ const cartCount = computed(() => cartStore.totalCount || 0)
   <header class="app-header">
     <div class="header-inner">
       <div class="logo" @click="router.push('/'); closeMenu()">
-        <span class="logo-icon">🥬</span>
-        <span>FreshMall</span>
+        <img src="/favicon.png" class="logo-icon" alt="Veggo" />
+        <span>Veggo</span>
       </div>
 
       <!-- 桌面导航 -->
@@ -139,7 +139,9 @@ const cartCount = computed(() => cartStore.totalCount || 0)
   margin-right: 40px;
 }
 .logo-icon {
-  font-size: 26px;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
 }
 .nav {
   flex: 1;
