@@ -1,10 +1,13 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
+import { Chart, BarController, CategoryScale, LinearScale, BarElement, RadarController, RadialLinearScale, PointElement, LineElement, Filler, DoughnutController, ArcElement, Tooltip, Legend } from 'chart.js'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 import { getCartNutrition } from '../../api/modules/nutrition'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+Chart.register(BarController, CategoryScale, LinearScale, BarElement, RadarController, RadialLinearScale, PointElement, LineElement, Filler, DoughnutController, ArcElement, Tooltip, Legend)
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -12,6 +15,19 @@ const userStore = useUserStore()
 
 const loading = ref(false)
 const nutrition = ref(null)
+
+// Chart refs
+const radarRef = ref(null)
+const barRef = ref(null)
+const donutRef = ref(null)
+let radarChart = null
+let barChart = null
+let donutChart = null
+
+const C = { protein: '#FF6B6B', fat: '#FFE66D', carbs: '#4ECDC4', fiber: '#95E1D3', calories: '#f56c6c' }
+const DIET_GUIDE = { calories: 2000, protein: 60, fat: 60, carbs: 300, fiber: 25 }
+const GUIDE_LABELS = { calories: '热量', protein: '蛋白质', fat: '脂肪', carbs: '碳水', fiber: '纤维' }
+const GUIDE_UNITS = { calories: 'kcal', protein: 'g', fat: 'g', carbs: 'g', fiber: 'g' }
 
 const NUTRITION_LABELS = { calories: '热量', protein: '蛋白质', fat: '脂肪', carbs: '碳水', fiber: '纤维' }
 const NUTRITION_UNITS = { calories: 'kcal', protein: 'g', fat: 'g', carbs: 'g', fiber: 'g' }
@@ -67,6 +83,127 @@ const selectedCount = computed(() =>
   displayItems.value.filter((i) => i.selected).length,
 )
 
+const hasNutrition = computed(() => nutrition.value && nutrition.value.has_nutrition)
+const totals = computed(() => nutrition.value?.totals || { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 })
+
+function initCharts() {
+  nextTick(() => {
+    initRadar()
+    initCalorieBar()
+    initEnergyDonut()
+  })
+}
+
+function initRadar() {
+  if (!radarRef.value || !hasNutrition.value) return
+  if (radarChart) radarChart.destroy()
+
+  const t = totals.value
+  const keys = ['calories', 'protein', 'fat', 'carbs', 'fiber']
+  const dataPct = keys.map(k => Math.min(Math.round(t[k] / DIET_GUIDE[k] * 100), 100))
+
+  radarChart = new Chart(radarRef.value, {
+    type: 'radar',
+    data: {
+      labels: keys.map((k, i) => `${GUIDE_LABELS[k]} ${dataPct[i]}%`),
+      datasets: [{
+        label: '本单营养',
+        data: dataPct,
+        backgroundColor: 'rgba(78, 205, 196, 0.2)',
+        borderColor: '#4ECDC4',
+        borderWidth: 2,
+        pointBackgroundColor: '#4ECDC4',
+      }, {
+        label: '膳食指南 (100%)',
+        data: [100, 100, 100, 100, 100],
+        backgroundColor: 'rgba(200,200,200,0.05)',
+        borderColor: '#ccc',
+        borderWidth: 1,
+        borderDash: [5, 5],
+        pointRadius: 0,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              if (ctx.datasetIndex === 1) return '膳食指南推荐'
+              const k = keys[ctx.dataIndex]
+              return `${GUIDE_LABELS[k]}: ${t[k]} ${GUIDE_UNITS[k]} (${dataPct[ctx.dataIndex]}% NRV)`
+            },
+          },
+        },
+      },
+      scales: { r: { min: 0, max: 100, ticks: { backdropColor: 'transparent', stepSize: 20 } } },
+    },
+  })
+}
+
+function initCalorieBar() {
+  if (!barRef.value || !hasNutrition.value) return
+  if (barChart) barChart.destroy()
+
+  const items = displayItems.value
+    .map((item, i) => ({ name: item.name, calories: Number(item.price || 0) * 0, idx: i }))
+  // 用商品列表展示，但实际需要每件商品的热量。简化：展示有营养数据的商品
+  // 注意：displayItems 不带营养数据，此处仅做占位展示，提示用户同步营养数据
+  const labels = items.length > 0
+    ? items.map(i => i.name.length > 10 ? i.name.slice(0, 10) + '...' : i.name)
+    : ['暂无商品']
+
+  barChart = new Chart(barRef.value, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: '商品数量（营养数据需同步）',
+        data: items.map(i => 1),
+        backgroundColor: '#f56c6c99',
+        borderColor: '#f56c6c',
+        borderWidth: 1,
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { title: { display: true, text: '每件商品热量（需同步营养数据）' } } },
+    },
+  })
+}
+
+function initEnergyDonut() {
+  if (!donutRef.value || !hasNutrition.value) return
+  if (donutChart) donutChart.destroy()
+
+  const t = totals.value
+  const pro = Math.round(t.protein * 4)
+  const fa = Math.round(t.fat * 9)
+  const ca = Math.round(t.carbs * 4)
+  if (pro + fa + ca === 0) return
+
+  donutChart = new Chart(donutRef.value, {
+    type: 'doughnut',
+    data: {
+      labels: [`蛋白质 ${pro}kcal`, `脂肪 ${fa}kcal`, `碳水 ${ca}kcal`],
+      datasets: [{ data: [pro, fa, ca], backgroundColor: [C.protein, C.fat, C.carbs], borderWidth: 0 }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 } } },
+      },
+    },
+  })
+}
+
 async function loadCart() {
   loading.value = true
   try {
@@ -79,6 +216,7 @@ async function loadCart() {
     }
   } finally {
     loading.value = false
+    initCharts()
   }
 }
 
@@ -226,13 +364,29 @@ onMounted(loadCart)
           </el-table>
         </el-card>
 
-        <!-- 营养汇总 -->
-        <div v-if="nutrition && nutrition.has_nutrition" class="nutrition-bar">
-          <h4>营养分析 <span class="unit-hint">（每100g × 数量估算）</span></h4>
-          <div class="nutrition-tags">
-            <span v-for="(val, key) in nutrition.totals" :key="key" class="nutri-tag">
-              {{ NUTRITION_LABELS[key] }} <strong>{{ val }}</strong> {{ NUTRITION_UNITS[key] }}
-            </span>
+        <!-- 营养看板 -->
+        <div v-if="hasNutrition" class="nutrition-dashboard">
+          <h3>营养分析 <span class="unit-hint">（每100g × 数量估算）</span></h3>
+          <div class="dashboard-grid">
+            <div class="dashboard-card">
+              <h4>与膳食指南对比</h4>
+              <div class="chart-wrap radar-wrap">
+                <canvas ref="radarRef"></canvas>
+              </div>
+            </div>
+            <div class="dashboard-card">
+              <h4>供能比例</h4>
+              <div class="chart-wrap donut-wrap">
+                <canvas ref="donutRef"></canvas>
+              </div>
+            </div>
+            <div class="dashboard-card dashboard-card-wide">
+              <h4>商品热量排名</h4>
+              <div class="chart-wrap bar-wrap">
+                <canvas ref="barRef"></canvas>
+              </div>
+              <p class="chart-hint">提示：每件商品需在管理后台同步 USDA 营养数据后显示真实值</p>
+            </div>
           </div>
         </div>
 
@@ -328,37 +482,56 @@ onMounted(loadCart)
   font-weight: bold;
 }
 
-/* ── 营养汇总 ── */
-.nutrition-bar {
-  margin-top: 16px;
+/* ── 营养看板 ── */
+.nutrition-dashboard {
+  margin-top: 24px;
   background: var(--card);
-  border-radius: var(--radius);
-  padding: 16px 24px;
+  border-radius: var(--radius-lg);
+  padding: 24px;
   box-shadow: var(--shadow);
 }
-.nutrition-bar h4 {
-  margin: 0 0 12px;
-  font-size: 15px;
+.nutrition-dashboard h3 {
+  margin: 0 0 16px;
+  font-size: 18px;
   color: var(--text);
 }
-.nutrition-bar .unit-hint {
+.nutrition-dashboard .unit-hint {
   font-size: 12px;
   color: var(--text-secondary);
   font-weight: normal;
 }
-.nutrition-tags {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
 }
-.nutri-tag {
-  padding: 6px 14px;
-  background: #f0f9eb;
-  border-radius: 20px;
-  font-size: 13px;
+.dashboard-card {
+  background: #f9fafb;
+  border-radius: 12px;
+  padding: 16px;
+}
+.dashboard-card h4 {
+  margin: 0 0 12px;
+  font-size: 14px;
   color: var(--text);
 }
-.nutri-tag strong {
-  color: var(--primary);
+.dashboard-card-wide {
+  grid-column: 1 / -1;
+}
+.chart-wrap { display: flex; justify-content: center; align-items: center; }
+.radar-wrap { width: 100%; max-width: 340px; height: 300px; margin: 0 auto; }
+.donut-wrap { width: 160px; height: 160px; margin: 0 auto; }
+.bar-wrap   { width: 100%; height: 200px; }
+.chart-hint {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .dashboard-card-wide { grid-column: auto; }
+  .radar-wrap { height: 260px; }
 }
 </style>

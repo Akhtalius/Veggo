@@ -1,7 +1,7 @@
 <script setup>
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Chart, BarController, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from 'chart.js'
+import { Chart, BarController, CategoryScale, LinearScale, BarElement, RadarController, RadialLinearScale, PointElement, LineElement, Filler, DoughnutController, ArcElement, Tooltip, Legend } from 'chart.js'
 import { getProductDetail } from '../../api/modules/product'
 import { toggleFavorite, checkFavorite } from '../../api/modules/favorite'
 import { getReviews, createReview, deleteReview } from '../../api/modules/review'
@@ -10,7 +10,7 @@ import { useUserStore } from '../../stores/user'
 import { StarFilled, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
-Chart.register(BarController, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
+Chart.register(BarController, CategoryScale, LinearScale, BarElement, RadarController, RadialLinearScale, PointElement, LineElement, Filler, DoughnutController, ArcElement, Tooltip, Legend)
 
 const route = useRoute()
 const router = useRouter()
@@ -29,8 +29,8 @@ const reviewLoading = ref(false)
 const reviewForm = ref({ rating: 5, content: '' })
 const reviewSubmitting = ref(false)
 
-const nutritionChartRef = ref(null)
-let nutritionChart = null
+const donutChartRef = ref(null)
+let donutChart = null
 
 const hasNutrition = computed(() => {
   if (!product.value) return false
@@ -38,55 +38,61 @@ const hasNutrition = computed(() => {
   return fields.some(f => product.value[f] != null)
 })
 
-function initNutritionChart() {
-  if (!nutritionChartRef.value || !hasNutrition.value) return
-  if (nutritionChart) nutritionChart.destroy()
+const NRV = { calories: 2000, protein: 60, fat: 60, carbs: 300, fiber: 25 }
+const NRV_LABELS = { calories: '热量', protein: '蛋白质', fat: '脂肪', carbs: '碳水', fiber: '纤维' }
+const NRV_UNITS = { calories: 'kcal', protein: 'g', fat: 'g', carbs: 'g', fiber: 'g' }
+const NRV_COLORS = { calories: '#f56c6c', protein: '#FF6B6B', fat: '#FFE66D', carbs: '#4ECDC4', fiber: '#95E1D3' }
 
-  const p = product.value
-  const items = [
-    { label: '热量', value: Number(p.calories ?? 0), unit: 'kcal', color: '#f56c6c' },
-    { label: '蛋白质', value: Number(p.protein ?? 0), unit: 'g', color: '#67c23a' },
-    { label: '脂肪', value: Number(p.fat ?? 0), unit: 'g', color: '#e6a23c' },
-    { label: '碳水', value: Number(p.carbs ?? 0), unit: 'g', color: '#409eff' },
-    { label: '纤维', value: Number(p.fiber ?? 0), unit: 'g', color: '#909399' },
-  ]
+const nutritionBars = computed(() => {
+  if (!product.value) return []
+  return ['calories', 'protein', 'fat', 'carbs', 'fiber'].map(k => {
+    const val = Number(product.value[k] ?? 0)
+    const pct = Math.min(Math.round(val / NRV[k] * 100), 100)
+    return { key: k, label: NRV_LABELS[k], value: val, unit: NRV_UNITS[k], pct, color: NRV_COLORS[k] }
+  })
+})
 
-  nutritionChart = new Chart(nutritionChartRef.value, {
-    type: 'bar',
+const hasEnergyRatio = computed(() => {
+  if (!product.value) return false
+  const p = Number(product.value.protein ?? 0)
+  const f = Number(product.value.fat ?? 0)
+  const c = Number(product.value.carbs ?? 0)
+  return (p + f + c) > 0
+})
+
+const energyDonut = computed(() => {
+  const p = Number(product.value?.protein ?? 0)
+  const f = Number(product.value?.fat ?? 0)
+  const c = Number(product.value?.carbs ?? 0)
+  return {
+    protein: Math.round(p * 4),
+    fat: Math.round(f * 9),
+    carbs: Math.round(c * 4),
+  }
+})
+
+function initDonutChart() {
+  if (!donutChartRef.value || !hasEnergyRatio.value) return
+  if (donutChart) donutChart.destroy()
+
+  const e = energyDonut.value
+  donutChart = new Chart(donutChartRef.value, {
+    type: 'doughnut',
     data: {
-      labels: items.map(i => `${i.label}  ${i.value}${i.unit}`),
+      labels: [`蛋白质 ${e.protein}kcal`, `脂肪 ${e.fat}kcal`, `碳水 ${e.carbs}kcal`],
       datasets: [{
-        data: items.map(i => i.value),
-        backgroundColor: items.map(i => i.color + '99'),
-        borderColor: items.map(i => i.color),
-        borderWidth: 1.5,
-        borderRadius: 4,
-        barThickness: 22,
+        data: [e.protein, e.fat, e.carbs],
+        backgroundColor: ['#FF6B6B', '#FFE66D', '#4ECDC4'],
+        borderWidth: 0,
       }],
     },
     options: {
-      indexAxis: 'y',
       responsive: true,
-      maintainAspectRatio: false,
+      maintainAspectRatio: true,
+      cutout: '65%',
       plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => {
-              const item = items[ctx.dataIndex]
-              return `${item.label}: ${item.value} ${item.unit} / 100g`
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          beginAtZero: true,
-          title: { display: true, text: '每100g含量', color: '#909399' },
-        },
-        y: {
-          ticks: { font: { size: 12 } },
-        },
+        legend: { position: 'bottom', labels: { padding: 16, font: { size: 12 } } },
+        tooltip: { callbacks: { label: (ctx) => `${ctx.label} kcal` } },
       },
     },
   })
@@ -102,7 +108,7 @@ async function loadProduct() {
     }
     await loadReviews()
     await nextTick()
-    initNutritionChart()
+    initDonutChart()
   } catch (e) {
     // 错误已在拦截器提示
   } finally {
@@ -274,35 +280,25 @@ onMounted(loadProduct)
 
       <!-- 营养分析 -->
       <div v-if="hasNutrition" class="nutrition-section">
-        <h3>营养分析 <span class="unit-hint">（每100g）</span></h3>
+        <h3>营养分析 <span class="unit-hint">（每100g，NRV%：占每日推荐摄入比例）</span></h3>
         <div class="nutrition-layout">
-          <div class="nutrition-chart">
-            <canvas ref="nutritionChartRef"></canvas>
+          <div class="nutrition-bars">
+            <div v-for="bar in nutritionBars" :key="bar.key" class="nutri-bar">
+              <div class="bar-header">
+                <span class="bar-label">{{ bar.label }}</span>
+                <span class="bar-value">{{ bar.value }}{{ bar.unit }} <small>({{ bar.pct }}% NRV)</small></span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" :style="{ width: bar.pct + '%', background: bar.color }"></div>
+              </div>
+            </div>
           </div>
-          <div class="nutrition-table">
-            <div class="nutrition-item">
-              <span class="nutrition-label">热量</span>
-              <span class="nutrition-value">{{ product.calories }} <small>kcal</small></span>
+          <div v-if="hasEnergyRatio" class="nutrition-donut">
+            <h4>供能比例</h4>
+            <div class="donut-wrap">
+              <canvas ref="donutChartRef"></canvas>
             </div>
-            <div class="nutrition-item">
-              <span class="nutrition-label">蛋白质</span>
-              <span class="nutrition-value">{{ product.protein }} <small>g</small></span>
-            </div>
-            <div class="nutrition-item">
-              <span class="nutrition-label">脂肪</span>
-              <span class="nutrition-value">{{ product.fat }} <small>g</small></span>
-            </div>
-            <div class="nutrition-item">
-              <span class="nutrition-label">碳水</span>
-              <span class="nutrition-value">{{ product.carbs }} <small>g</small></span>
-            </div>
-            <div class="nutrition-item">
-              <span class="nutrition-label">膳食纤维</span>
-              <span class="nutrition-value">{{ product.fiber }} <small>g</small></span>
-            </div>
-            <div v-if="product.nutrition_source" class="nutrition-source">
-              数据来源：{{ product.nutrition_source }}
-            </div>
+            <p class="donut-hint">蛋白质4kcal/g · 脂肪9kcal/g · 碳水4kcal/g</p>
           </div>
         </div>
       </div>
@@ -548,47 +544,62 @@ onMounted(loadProduct)
   gap: 40px;
   align-items: flex-start;
 }
-.nutrition-chart {
-  flex: 0 0 280px;
-  max-width: 280px;
-}
-.nutrition-chart canvas {
-  max-width: 420px;
-  max-height: 250px;
-}
-.nutrition-table {
+.nutrition-bars {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  min-width: 0;
 }
-.nutrition-item {
+.nutri-bar {
+  margin-bottom: 16px;
+}
+.bar-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 10px 16px;
-  background: #f9fafb;
-  border-radius: 8px;
+  align-items: baseline;
+  margin-bottom: 6px;
 }
-.nutrition-label {
-  color: var(--text-secondary);
+.bar-label {
   font-size: 14px;
-}
-.nutrition-value {
   color: var(--text);
-  font-weight: 600;
-  font-size: 16px;
+  font-weight: 500;
 }
-.nutrition-value small {
-  font-weight: normal;
+.bar-value {
+  font-size: 14px;
+  color: var(--text);
+}
+.bar-value small {
   color: var(--text-secondary);
   font-size: 12px;
 }
-.nutrition-source {
-  margin-top: 10px;
-  font-size: 12px;
+.bar-track {
+  height: 10px;
+  background: #f0f0f0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.6s ease;
+}
+.nutrition-donut {
+  flex: 0 0 220px;
+  text-align: center;
+}
+.nutrition-donut h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+.donut-wrap {
+  width: 180px;
+  height: 180px;
+  margin: 0 auto;
+}
+.donut-hint {
+  margin-top: 8px;
+  font-size: 11px;
   color: var(--text-secondary);
-  text-align: right;
+  line-height: 1.5;
 }
 
 @media (max-width: 900px) {
@@ -607,11 +618,11 @@ onMounted(loadProduct)
   }
   .nutrition-layout {
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
   }
-  .nutrition-chart {
+  .nutrition-donut {
     flex: auto;
-    max-width: 100%;
+    margin-top: 12px;
   }
 }
 
