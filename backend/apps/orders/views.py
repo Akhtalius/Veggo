@@ -35,10 +35,10 @@ from .serializers import (
 
 
 def generate_order_no() -> str:
-    """生成唯一订单号：FM + 年月日时分秒 + 6位随机。"""
+    """生成唯一订单号：VG + 年月日时分秒 + 6位随机。"""
     ts = datetime.now().strftime('%Y%m%d%H%M%S')
     rand = uuid.uuid4().hex[:6].upper()
-    return f'FM{ts}{rand}'
+    return f'VG{ts}{rand}'
 
 
 class OrderListView(generics.ListCreateAPIView):
@@ -238,7 +238,7 @@ class OrderPayView(APIView):
                 'mock': True,
             })
 
-        subject = f'FreshMall订单 {order.order_no}'
+        subject = f'Veggo订单 {order.order_no}'
         pay_url = create_payment(order.order_no, str(order.total_amount), subject)
         return Response({'pay_url': pay_url, 'paid': False})
 

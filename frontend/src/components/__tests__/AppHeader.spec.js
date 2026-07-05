@@ -31,9 +31,9 @@ describe('AppHeader', () => {
     })
   }
 
-  it('渲染品牌名称 FreshMall', () => {
+  it('渲染品牌名称 Veggo', () => {
     const wrapper = factory()
-    expect(wrapper.text()).toContain('FreshMall')
+    expect(wrapper.text()).toContain('Veggo')
   })
 
   it('未登录时显示登录/注册按钮', () => {

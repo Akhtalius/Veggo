@@ -1,5 +1,5 @@
 """
-FreshMall 基础配置（被 dev.py / prod.py 继承）
+Veggo 基础配置（被 dev.py / prod.py 继承）
 所有环境共享的配置写在此处，环境差异由子模块覆盖。
 """
 
