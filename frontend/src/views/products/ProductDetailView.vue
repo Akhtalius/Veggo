@@ -1,6 +1,7 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Chart, RadarController, RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend } from 'chart.js'
 import { getProductDetail } from '../../api/modules/product'
 import { toggleFavorite, checkFavorite } from '../../api/modules/favorite'
 import { getReviews, createReview, deleteReview } from '../../api/modules/review'
@@ -8,6 +9,8 @@ import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 import { StarFilled, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+
+Chart.register(RadarController, RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 
 const route = useRoute()
 const router = useRouter()
@@ -26,6 +29,70 @@ const reviewLoading = ref(false)
 const reviewForm = ref({ rating: 5, content: '' })
 const reviewSubmitting = ref(false)
 
+const nutritionChartRef = ref(null)
+let nutritionChart = null
+
+const hasNutrition = computed(() => {
+  if (!product.value) return false
+  const fields = ['calories', 'protein', 'fat', 'carbs', 'fiber']
+  return fields.some(f => product.value[f] != null)
+})
+
+function initNutritionChart() {
+  if (!nutritionChartRef.value || !hasNutrition.value) return
+  if (nutritionChart) nutritionChart.destroy()
+
+  const p = product.value
+  // NRV 每日推荐摄入量参考值
+  const NRV = { calories: 2000, protein: 60, fat: 60, carbs: 300, fiber: 25 }
+  const raw = [
+    Number(p.calories ?? 0), Number(p.protein ?? 0), Number(p.fat ?? 0),
+    Number(p.carbs ?? 0), Number(p.fiber ?? 0),
+  ]
+  const labels = ['热量', '蛋白质', '脂肪', '碳水', '纤维']
+  const units = ['kcal', 'g', 'g', 'g', 'g']
+  const data = raw.map((v, i) => Math.min(Math.round(v / NRV[Object.keys(NRV)[i]] * 100), 100))
+
+  nutritionChart = new Chart(nutritionChartRef.value, {
+    type: 'radar',
+    data: {
+      labels: labels.map((l, i) => `${l} ${data[i]}%`),
+      datasets: [{
+        label: 'NRV% 每100g',
+        data,
+        backgroundColor: 'rgba(103, 194, 58, 0.2)',
+        borderColor: 'rgba(103, 194, 58, 0.8)',
+        borderWidth: 2,
+        pointBackgroundColor: 'rgba(103, 194, 58, 1)',
+        pointBorderColor: '#fff',
+        pointRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              return `${labels[ctx.dataIndex]}: ${raw[ctx.dataIndex]} ${units[ctx.dataIndex]}`
+            },
+          },
+        },
+      },
+      scales: {
+        r: {
+          min: 0,
+          max: 100,
+          ticks: { backdropColor: 'transparent', font: { size: 10 }, stepSize: 20 },
+          pointLabels: { font: { size: 11 } },
+        },
+      },
+    },
+  })
+}
+
 async function loadProduct() {
   loading.value = true
   try {
@@ -35,6 +102,8 @@ async function loadProduct() {
       favorited.value = result.favorited
     }
     await loadReviews()
+    await nextTick()
+    initNutritionChart()
   } catch (e) {
     // 错误已在拦截器提示
   } finally {
@@ -201,6 +270,38 @@ onMounted(loadProduct)
         <h3>商品描述</h3>
         <div class="description-content">
           {{ product.description || '暂无描述' }}
+        </div>
+      </div>
+
+      <!-- 营养分析 -->
+      <div v-if="hasNutrition" class="nutrition-section">
+        <h3>营养分析 <span class="unit-hint">（每100g NRV%：占每日推荐摄入比例）</span></h3>
+        <div class="nutrition-layout">
+          <div class="nutrition-chart">
+            <canvas ref="nutritionChartRef"></canvas>
+          </div>
+          <div class="nutrition-table">
+            <div class="nutrition-item">
+              <span class="nutrition-label">热量</span>
+              <span class="nutrition-value">{{ product.calories }} <small>kcal</small></span>
+            </div>
+            <div class="nutrition-item">
+              <span class="nutrition-label">蛋白质</span>
+              <span class="nutrition-value">{{ product.protein }} <small>g</small></span>
+            </div>
+            <div class="nutrition-item">
+              <span class="nutrition-label">脂肪</span>
+              <span class="nutrition-value">{{ product.fat }} <small>g</small></span>
+            </div>
+            <div class="nutrition-item">
+              <span class="nutrition-label">碳水</span>
+              <span class="nutrition-value">{{ product.carbs }} <small>g</small></span>
+            </div>
+            <div class="nutrition-item">
+              <span class="nutrition-label">膳食纤维</span>
+              <span class="nutrition-value">{{ product.fiber }} <small>g</small></span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -422,6 +523,66 @@ onMounted(loadProduct)
   white-space: pre-wrap;
 }
 
+/* ── 营养分析 ── */
+.nutrition-section {
+  margin-top: 24px;
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow);
+}
+.nutrition-section h3 {
+  margin: 0 0 20px;
+  font-size: 18px;
+  color: var(--text);
+}
+.nutrition-section .unit-hint {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: normal;
+}
+.nutrition-layout {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+}
+.nutrition-chart {
+  flex: 0 0 280px;
+  max-width: 280px;
+}
+.nutrition-chart canvas {
+  max-width: 280px;
+  max-height: 280px;
+}
+.nutrition-table {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.nutrition-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: #f9fafb;
+  border-radius: 8px;
+}
+.nutrition-label {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.nutrition-value {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 16px;
+}
+.nutrition-value small {
+  font-weight: normal;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 @media (max-width: 900px) {
   .detail-layout {
     flex-direction: column;
@@ -435,6 +596,14 @@ onMounted(loadProduct)
     max-width: 420px;
     height: auto;
     aspect-ratio: 1 / 1;
+  }
+  .nutrition-layout {
+    flex-direction: column;
+    align-items: center;
+  }
+  .nutrition-chart {
+    flex: auto;
+    max-width: 260px;
   }
 }
 

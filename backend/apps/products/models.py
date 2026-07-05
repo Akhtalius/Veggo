@@ -34,6 +34,14 @@ class Product(models.Model):
     images = models.JSONField('商品图片列表', default=list, blank=True)
     description = models.TextField('商品描述', blank=True, default='')
     is_active = models.BooleanField('上架', default=True)
+
+    # 营养信息（每100克）
+    calories = models.DecimalField('热量(kcal)', max_digits=7, decimal_places=1, blank=True, null=True)
+    protein = models.DecimalField('蛋白质(g)', max_digits=5, decimal_places=1, blank=True, null=True)
+    fat = models.DecimalField('脂肪(g)', max_digits=5, decimal_places=1, blank=True, null=True)
+    carbs = models.DecimalField('碳水(g)', max_digits=5, decimal_places=1, blank=True, null=True)
+    fiber = models.DecimalField('膳食纤维(g)', max_digits=5, decimal_places=1, blank=True, null=True)
+
     created_at = models.DateTimeField('创建时间', auto_now_add=True)
     updated_at = models.DateTimeField('更新时间', auto_now=True)
 

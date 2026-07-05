@@ -47,6 +47,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'name', 'category', 'category_name', 'price',
             'stock', 'sales', 'images', 'description', 'is_active',
+            'calories', 'protein', 'fat', 'carbs', 'fiber',
             'created_at', 'updated_at',
         )
 

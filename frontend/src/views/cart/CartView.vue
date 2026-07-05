@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
+import { getCartNutrition } from '../../api/modules/nutrition'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const router = useRouter()
@@ -10,6 +11,10 @@ const cartStore = useCartStore()
 const userStore = useUserStore()
 
 const loading = ref(false)
+const nutrition = ref(null)
+
+const NUTRITION_LABELS = { calories: '热量', protein: '蛋白质', fat: '脂肪', carbs: '碳水', fiber: '纤维' }
+const NUTRITION_UNITS = { calories: 'kcal', protein: 'g', fat: 'g', carbs: 'g', fiber: 'g' }
 
 // 购物车条目（统一格式：登录态来自后端，未登录来自 localStorage）
 const displayItems = computed(() => {
@@ -67,8 +72,10 @@ async function loadCart() {
   try {
     if (userStore.isLoggedIn) {
       await cartStore.fetchRemote()
+      try { nutrition.value = await getCartNutrition() } catch (e) { nutrition.value = null }
     } else {
       cartStore.loadLocal()
+      nutrition.value = null
     }
   } finally {
     loading.value = false
@@ -219,6 +226,16 @@ onMounted(loadCart)
           </el-table>
         </el-card>
 
+        <!-- 营养汇总 -->
+        <div v-if="nutrition && nutrition.has_nutrition" class="nutrition-bar">
+          <h4>营养分析 <span class="unit-hint">（每100g × 数量估算）</span></h4>
+          <div class="nutrition-tags">
+            <span v-for="(val, key) in nutrition.totals" :key="key" class="nutri-tag">
+              {{ NUTRITION_LABELS[key] }} <strong>{{ val }}</strong> {{ NUTRITION_UNITS[key] }}
+            </span>
+          </div>
+        </div>
+
         <!-- 结算栏 -->
         <div class="checkout-bar">
           <div class="left">
@@ -309,5 +326,39 @@ onMounted(loadCart)
   color: #f56c6c;
   font-size: 24px;
   font-weight: bold;
+}
+
+/* ── 营养汇总 ── */
+.nutrition-bar {
+  margin-top: 16px;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px 24px;
+  box-shadow: var(--shadow);
+}
+.nutrition-bar h4 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: var(--text);
+}
+.nutrition-bar .unit-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: normal;
+}
+.nutrition-tags {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.nutri-tag {
+  padding: 6px 14px;
+  background: #f0f9eb;
+  border-radius: 20px;
+  font-size: 13px;
+  color: var(--text);
+}
+.nutri-tag strong {
+  color: var(--primary);
 }
 </style>

@@ -1,9 +1,12 @@
-"""商品模块视图：分类列表 + 商品列表(分页/筛选/搜索) + 详情 + 收藏 + 评价。"""
+"""商品模块视图：分类列表 + 商品列表(分页/筛选/搜索) + 详情 + 收藏 + 评价 + 营养汇总。"""
 
+from django.db.models import Sum
 from rest_framework import generics, filters, permissions, status
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.cart.models import Cart
 
 from .models import Category, Favorite, Product, Review
 from .serializers import (
@@ -161,3 +164,43 @@ class ReviewListCreateView(APIView):
 
         review.delete()
         return Response({'detail': '评价已删除'}, status=status.HTTP_200_OK)
+
+
+class CartNutritionView(APIView):
+    """购物车营养汇总：GET /api/cart/nutrition/
+
+    聚合当前用户购物车中所有商品的营养数据（每 100g × 数量）。
+    仅统计有营养数据的商品；无数据商品不影响汇总。
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        cart_items = Cart.objects.filter(user=request.user).select_related('product')
+
+        totals = {'calories': 0, 'protein': 0, 'fat': 0, 'carbs': 0, 'fiber': 0}
+        has_nutrition = False
+
+        for item in cart_items:
+            p = item.product
+            if p.calories is None and p.protein is None and p.fat is None and p.carbs is None and p.fiber is None:
+                continue
+            has_nutrition = True
+            qty = item.quantity
+            totals['calories'] += float(p.calories or 0) * qty
+            totals['protein'] += float(p.protein or 0) * qty
+            totals['fat'] += float(p.fat or 0) * qty
+            totals['carbs'] += float(p.carbs or 0) * qty
+            totals['fiber'] += float(p.fiber or 0) * qty
+
+        return Response({
+            'has_nutrition': has_nutrition,
+            'item_count': cart_items.count(),
+            'totals': {
+                'calories': round(totals['calories'], 1),
+                'protein': round(totals['protein'], 1),
+                'fat': round(totals['fat'], 1),
+                'carbs': round(totals['carbs'], 1),
+                'fiber': round(totals['fiber'], 1),
+            },
+        })
