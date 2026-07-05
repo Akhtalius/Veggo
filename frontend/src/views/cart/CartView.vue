@@ -219,7 +219,7 @@ function initEnergyDonut() {
       maintainAspectRatio: true,
       cutout: '60%',
       plugins: {
-        legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 } } },
+        legend: { position: 'bottom', align: 'center', labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 14, font: { size: 11 } } },
       },
     },
   })
@@ -544,7 +544,7 @@ onMounted(loadCart)
 }
 .chart-wrap { display: flex; justify-content: center; align-items: center; }
 .radar-wrap { width: 100%; max-width: 340px; height: 300px; margin: 0 auto; }
-.donut-wrap { width: 160px; height: 160px; margin: 0 auto; }
+.donut-wrap { width: 190px; height: 210px; margin: 0 auto; }
 .bar-wrap   { width: 100%; height: 200px; }
 .chart-hint {
   margin-top: 10px;

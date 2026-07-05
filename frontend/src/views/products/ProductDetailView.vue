@@ -91,7 +91,7 @@ function initDonutChart() {
       maintainAspectRatio: true,
       cutout: '65%',
       plugins: {
-        legend: { position: 'bottom', align: 'center', labels: { boxWidth: 12, boxHeight: 12, padding: 20, font: { size: 12 } } },
+        legend: { position: 'bottom', align: 'center', labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 16, font: { size: 11 } } },
         tooltip: { callbacks: { label: (ctx) => `${ctx.label} kcal` } },
       },
     },
@@ -591,8 +591,8 @@ onMounted(loadProduct)
   color: var(--text);
 }
 .donut-wrap {
-  width: 180px;
-  height: 180px;
+  width: 200px;
+  height: 220px;
   margin: 0 auto;
 }
 .donut-hint {
