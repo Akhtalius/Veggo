@@ -43,22 +43,26 @@ function initNutritionChart() {
   if (nutritionChart) nutritionChart.destroy()
 
   const p = product.value
-  // NRV 每日推荐摄入量参考值
-  const NRV = { calories: 2000, protein: 60, fat: 60, carbs: 300, fiber: 25 }
-  const raw = [
-    Number(p.calories ?? 0), Number(p.protein ?? 0), Number(p.fat ?? 0),
-    Number(p.carbs ?? 0), Number(p.fiber ?? 0),
+  const items = [
+    { label: '热量', value: Number(p.calories ?? 0), unit: 'kcal' },
+    { label: '蛋白质', value: Number(p.protein ?? 0), unit: 'g' },
+    { label: '脂肪', value: Number(p.fat ?? 0), unit: 'g' },
+    { label: '碳水', value: Number(p.carbs ?? 0), unit: 'g' },
+    { label: '纤维', value: Number(p.fiber ?? 0), unit: 'g' },
   ]
-  const labels = ['热量', '蛋白质', '脂肪', '碳水', '纤维']
-  const units = ['kcal', 'g', 'g', 'g', 'g']
-  const data = raw.map((v, i) => Math.min(Math.round(v / NRV[Object.keys(NRV)[i]] * 100), 100))
+
+  // 自适应归一化：以最大值为基准，放大到 80 使雷达图有形状
+  const maxVal = Math.max(...items.map(i => i.value), 1)
+  const scale = maxVal > 80 ? 1 : 80 / maxVal
+  const data = items.map(i => Math.round(i.value * scale))
+  const labels = items.map(i => `${i.value}${i.unit}`)
 
   nutritionChart = new Chart(nutritionChartRef.value, {
     type: 'radar',
     data: {
-      labels: labels.map((l, i) => `${l} ${data[i]}%`),
+      labels,
       datasets: [{
-        label: 'NRV% 每100g',
+        label: '每100g含量',
         data,
         backgroundColor: 'rgba(103, 194, 58, 0.2)',
         borderColor: 'rgba(103, 194, 58, 0.8)',
@@ -76,7 +80,8 @@ function initNutritionChart() {
         tooltip: {
           callbacks: {
             label: (ctx) => {
-              return `${labels[ctx.dataIndex]}: ${raw[ctx.dataIndex]} ${units[ctx.dataIndex]}`
+              const item = items[ctx.dataIndex]
+              return `${item.label}: ${item.value} ${item.unit}`
             },
           },
         },
@@ -84,8 +89,8 @@ function initNutritionChart() {
       scales: {
         r: {
           min: 0,
-          max: 100,
-          ticks: { backdropColor: 'transparent', font: { size: 10 }, stepSize: 20 },
+          max: Math.ceil(maxVal * scale / 10) * 10,
+          ticks: { backdropColor: 'transparent', font: { size: 10 } },
           pointLabels: { font: { size: 11 } },
         },
       },
@@ -275,7 +280,7 @@ onMounted(loadProduct)
 
       <!-- 营养分析 -->
       <div v-if="hasNutrition" class="nutrition-section">
-        <h3>营养分析 <span class="unit-hint">（每100g NRV%：占每日推荐摄入比例）</span></h3>
+        <h3>营养分析 <span class="unit-hint">（每100g — 雷达图自动缩比以展示差异）</span></h3>
         <div class="nutrition-layout">
           <div class="nutrition-chart">
             <canvas ref="nutritionChartRef"></canvas>
