@@ -105,16 +105,16 @@ def test_cart_nutrition_requires_auth():
 
 
 @pytest.mark.django_db
-def test_sync_nutrition_no_api_key(products_with_nutrition):
-    """未配置 USDA_API_KEY 时同步营养返回 503。"""
+def test_sync_nutrition_invalid_fdc_id(products_with_nutrition):
+    """无效的 FDC ID 同步返回 502。"""
     p1, _, _ = products_with_nutrition
     user = User.objects.create_user(username='admin', password='p')
     client = APIClient()
     client.force_authenticate(user=user)
 
-    resp = client.post(f'/api/products/{p1.id}/sync-nutrition/', {'fdc_id': '12345'}, format='json')
-    assert resp.status_code == 503
-    assert 'USDA API 未配置' in resp.json()['detail']
+    resp = client.post(f'/api/products/{p1.id}/sync-nutrition/', {'fdc_id': '999999999'}, format='json')
+    assert resp.status_code == 502
+    assert 'FDC ID' in resp.json()['detail']
 
 
 @pytest.mark.django_db
@@ -148,11 +148,17 @@ def test_sync_nutrition_no_fdc_id(products_with_nutrition):
 
 
 @pytest.mark.django_db
-def test_nutrition_search_no_api_key():
-    """未配置 API Key 时搜索返回 503。"""
+def test_nutrition_search_works():
+    """配置 API Key 后搜索返回结果。"""
     client = APIClient()
     resp = client.get('/api/nutrition/search/?q=apple')
-    assert resp.status_code == 503
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data['count'] > 0
+    first = data['results'][0]
+    assert 'fdc_id' in first
+    assert 'description' in first
+    assert first['calories'] > 0
 
 
 @pytest.mark.django_db

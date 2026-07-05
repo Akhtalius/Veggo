@@ -19,18 +19,6 @@ BASE_URL = USD_CFG['BASE_URL']
 CACHE_TTL = USD_CFG['CACHE_TTL_SECONDS']
 TIMEOUT = USD_CFG['REQUEST_TIMEOUT']
 
-# 关心的营养素名称映射（USDA 内部 ID → 简称）
-NUTRIENT_ID_MAP = {
-    '1008': 'calories',   # Energy (kcal)
-    '1003': 'protein',    # Protein
-    '1004': 'fat',        # Total lipid (fat)
-    '1005': 'carbs',      # Carbohydrate, by difference
-    '1079': 'fiber',      # Fiber, total dietary
-}
-
-# 每100克参考值（用于营养标签）
-STANDARD_WEIGHT = 100.0
-
 
 def _fetch_from_usda(fdc_id: str) -> Optional[dict]:
     """调用 USDA API 获取食物的营养数据（原始返回）。"""
@@ -55,8 +43,7 @@ def _fetch_from_usda(fdc_id: str) -> Optional[dict]:
 def _parse_food_nutrients(api_data: dict) -> dict:
     """从 USDA API 返回数据中提取每100克营养值。
 
-    Returns:
-        dict: {calories, protein, fat, carbs, fiber}，值为 float 或 0
+    兼容两种格式：search 接口（flat nutrientId/name/amount）和 detail 接口（嵌套 nutrient 对象）。
     """
     nutrients = {'calories': 0.0, 'protein': 0.0, 'fat': 0.0, 'carbs': 0.0, 'fiber': 0.0}
 
@@ -64,16 +51,35 @@ def _parse_food_nutrients(api_data: dict) -> dict:
     if not food_nutrients:
         return nutrients
 
+    # 食物基准量（通常100g）
+    serving_size = float(api_data.get('servingSize') or 100)
+
     for fn in food_nutrients:
-        nutrient_id = str(fn.get('nutrientId', ''))
-        if nutrient_id in NUTRIENT_ID_MAP:
-            amount = fn.get('amount', 0) or 0
-            # USDA 返回的是基于 foodNutrientConversionFactor 的值，通常是每100g
-            # 部分食物返回的是其他基准量，需要换算到100g
-            serving_size = api_data.get('servingSize', 100)
-            if serving_size and serving_size != 100:
-                amount = amount * STANDARD_WEIGHT / serving_size
-            nutrients[NUTRIENT_ID_MAP[nutrient_id]] = round(float(amount), 1)
+        # 判断格式：detail 接口有嵌套 nutrient 子对象
+        if 'nutrient' in fn:
+            name = (fn['nutrient'].get('name') or '').lower()
+            unit = (fn['nutrient'].get('unitName') or '').lower()
+            amount = float(fn.get('amount') or 0)
+        else:
+            # search 接口扁平格式
+            name = (fn.get('nutrientName') or '').lower()
+            unit = (fn.get('unitName') or '').lower()
+            amount = float(fn.get('amount') or fn.get('value') or 0)
+
+        if 'energy' in name:
+            if unit == 'kj' or (amount > 500 and unit != 'kcal'):
+                amount = round(amount / 4.184, 1)
+            if serving_size != 100:
+                amount = round(amount * 100 / serving_size, 1)
+            nutrients['calories'] = amount
+        elif 'protein' in name and 'animal' not in name and 'vegetable' not in name:
+            nutrients['protein'] = round(amount * 100 / serving_size, 1)
+        elif 'total lipid' in name or name == 'fat':
+            nutrients['fat'] = round(amount * 100 / serving_size, 1)
+        elif 'carbohydrate' in name and 'by difference' in name:
+            nutrients['carbs'] = round(amount * 100 / serving_size, 1)
+        elif 'fiber' in name and 'total dietary' in name:
+            nutrients['fiber'] = round(amount * 100 / serving_size, 1)
 
     return nutrients
 
@@ -155,7 +161,7 @@ def get_batch_nutrition(fdc_ids: list[str]) -> dict[str, Optional[dict]]:
 
 def search_food(query: str) -> list[dict]:
     """搜索食物并返回匹配列表 + 营养数据。"""
-    cache_key = f'usda:search:{query.lower().strip()}'
+    cache_key = f'usda:search:{query.lower().strip().replace(" ", "_")}'
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
